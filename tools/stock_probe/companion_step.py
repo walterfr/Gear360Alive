@@ -14,7 +14,7 @@ Sequence, each step once:
    - After OperationState=UpldateML or "Capture Finished" (never from the first NOTIFY, which only
      carries the camera's old state), wait a few seconds and Browse again; report the new files.
    With --download, read each new file once over port 7679 and keep only its size and SHA-256.
-3. UNSUBSCRIBE, then wait until the camera answers again.
+3. Stop listening, with no UNSUBSCRIBE (it turns the camera's Wi-Fi off); check the camera answers.
 
 This script sends no Shot, no StartRecord and no setting: the capture is the owner's, on the camera.
 
@@ -109,7 +109,7 @@ def run(send, duration, download, reply):
     print(f"  listen {duration}s; after each UpldateML or 'Capture Finished': wait {AFTER_CAPTURE_SECONDS}s, Browse again")
     if download:
         print("  each new file: one GET on port 7679, keeping only size and SHA-256")
-    print("  then UNSUBSCRIBE and wait for the camera to answer again")
+    print("  then stop listening: no UNSUBSCRIBE, the subscription lapses by itself; check the camera answers")
     print("  only in Photo mode, with 20% battery or more and a card with space; three beeps when the gallery is open")
     if not send:
         print("dry run: nothing sent")
@@ -200,12 +200,10 @@ def run(send, duration, download, reply):
                     code, size, digest = download_file.download(f["url"], send=True, out_path=None)
                     f["download"] = {"status": code, "bytes": size, "sha256": digest}
             report["captures"].append(capture)
-        report["healthy_before_unsubscribe"] = soap_query.healthy(source)
+        report["healthy_after_listening"] = soap_query.healthy(source)
     finally:
-        if sid:
-            unsub = events.event_request("UNSUBSCRIBE", {**probe.STOCK_HEADERS, "SID": sid}, source)
-            report["unsubscribe"] = unsub.get("status", unsub.get("error"))
-            print(f"UNSUBSCRIBE: {report['unsubscribe']}")
+        # No UNSUBSCRIBE: it turns the camera's "Connect to iOS" Wi-Fi off (2026-11-14). The
+        # subscription lapses by itself (TIMEOUT Second-300) and the Wi-Fi stays on.
         server.shutdown()
         server.server_close()
 

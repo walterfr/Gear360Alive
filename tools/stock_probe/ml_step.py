@@ -7,7 +7,7 @@ Sequence as used by official Samsung app:
 3. Wait 3 seconds.
 4. Send SOAP Browse (ObjectID=8 for AllMedia).
 5. If items are returned, download the first photo/video via port 9001 (read-only GET).
-6. Send UNSUBSCRIBE.
+6. Stop listening. No UNSUBSCRIBE: it turns the camera's Wi-Fi off; the subscription lapses.
 
 Usage:
     python ml_step.py
@@ -34,7 +34,7 @@ CHANGE_TO_ML = ("SetOperationState", {"StateEvent": "changeToML"})
 
 
 def run_ml_session(send=False):
-    print("Sequence: SUBSCRIBE -> SetOperationState(changeToML) -> Browse(ObjectID=8) -> UNSUBSCRIBE")
+    print("Sequence: SUBSCRIBE -> SetOperationState(changeToML) -> Browse(ObjectID=8) -> stop (no UNSUBSCRIBE)")
     print(f"Target: http://{soap_query.HOST}:{soap_query.CONTROL_PORT}")
     print(f"Action: SetOperationState with arguments: {CHANGE_TO_ML[1]}")
 
@@ -97,11 +97,9 @@ def run_ml_session(send=False):
             print(f"   Download result: code={code}, bytes={bytes_count}, sha256={digest}")
 
     finally:
-        if 'sid' in locals() and sid:
-            print("\nClosing session (UNSUBSCRIBE)...")
-            unsub_headers = {**probe.STOCK_HEADERS, "SID": sid}
-            unsub_resp = session_step.event_request("UNSUBSCRIBE", unsub_headers, source)
-            print(f"UNSUBSCRIBE status: {unsub_resp.get('status', unsub_resp.get('error'))}")
+        # No UNSUBSCRIBE: it turns the camera's "Connect to iOS" Wi-Fi off (2026-11-14). The
+        # subscription lapses by itself and the Wi-Fi stays on.
+        print("\nStopped listening; the subscription lapses by itself (no UNSUBSCRIBE).")
         server.shutdown()
 
 

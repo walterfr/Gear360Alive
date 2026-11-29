@@ -5,7 +5,7 @@ Read-only measurement:
 - Subscribes to /smp_5_ events.
 - Listens for 60 seconds on port 8059.
 - Prints all NOTIFY events in real time (especially RVF_LAST_PHOTO_URL_VALUE and RVF_BUTTON_ACTION).
-- Cleanly sends UNSUBSCRIBE at the end.
+- Never sends UNSUBSCRIBE: it turns the camera's Wi-Fi off; the subscription lapses by itself.
 
 Usage:
     python listen_button_events.py
@@ -99,7 +99,7 @@ def start_listener(source_ip, port, event_callback):
 
 def run_measurement(send=False, duration=LISTEN_DURATION_S):
     print(f"Target: http://{soap_query.HOST}:{soap_query.CONTROL_PORT}{EVENT_PATH}")
-    print(f"Action: SUBSCRIBE (listen to button events for {duration} s) -> UNSUBSCRIBE")
+    print(f"Action: SUBSCRIBE (listen to button events for {duration} s), then stop (no UNSUBSCRIBE)")
 
     if not send:
         print("[dry-run] No packets sent. Re-run with --send after approval.")
@@ -144,10 +144,9 @@ def run_measurement(send=False, duration=LISTEN_DURATION_S):
             if remaining % 10 == 0:
                 print(f"[{remaining}s restantes...]")
     finally:
-        print("\nSending UNSUBSCRIBE...")
-        unsub_headers = {**probe.STOCK_HEADERS, "SID": sid}
-        unsub_resp = event_request("UNSUBSCRIBE", unsub_headers, source)
-        print(f"UNSUBSCRIBE status: {unsub_resp.get('status', unsub_resp.get('error'))}")
+        # No UNSUBSCRIBE: it turns the camera's "Connect to iOS" Wi-Fi off (2026-11-14). The
+        # subscription lapses by itself and the Wi-Fi stays on.
+        print("\nStopped listening; the subscription lapses by itself (no UNSUBSCRIBE).")
         server.shutdown()
 
     out_dir = pathlib.Path(__file__).resolve().parent / "reports"

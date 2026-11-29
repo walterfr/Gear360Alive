@@ -16,29 +16,29 @@ Referência técnica para transformar a Samsung Gear 360 em uma câmera moderna 
 
 ---
 
-## 0. Estado atual e como continuar (2026-11-08)
+## 0. Estado atual e como continuar (2026-11-29)
 
 Leia esta seção primeiro. Detalhes de cada teste estão em `docs/PLANO.md`, seção 13.
 
 ### Repositório
 
-- Branch única: `main` (`origin`, `walterfr/Gear360Alive`). A antiga `m0-stock-first` foi mesclada por fast-forward e apagada em 2026-11-07; o instalador de firmware antigo saiu da `main`.
-- Branch única: `main`, sincronizada com `origin/main`; árvore limpa na revisão de 2026-11-08. Último commit: `d176108` (correção de preview 4K e compensação de luz das lentes R210). Não criar outra branch sem pedido do dono.
-- Testes registrados: `./gradlew :app:testDebugUnitTest` passou com 80 testes, 0 falhas e 1 ignorado antes dos commits mais recentes. Reexecutar após mudanças de código; não presumir contagem atual. `StockSafetyTest` exige `Features.EXPERIMENTAL = false` no estado final.
-- APK de teste para o tablet: troque `EXPERIMENTAL` para `true` em `ui/Features.kt`, rode `./gradlew :app:assembleDebug`, devolva a `false` e instale `app/build/outputs/apk/debug/app-debug.apk` com `adb -s <serial> install -r`.
+- Branch única: `main` (`origin`, `walterfr/Gear360Alive`), sincronizada. A antiga `m0-stock-first` foi mesclada e apagada em 2026-11-07. Não criar outra branch sem pedido do dono.
+- Commits mais recentes: `cbde087` (sessão única renovada, sem `UNSUBSCRIBE`), `79cf12e` (galeria: sessão dispensada no meio da listagem, tique de "já salvo"), `f9d6a52` (galeria no controlador, miniaturas em fila), e o commit desta atualização.
+- Testes: `./gradlew :app:testDebugUnitTest` dá 89 testes, 0 falhas, 1 ignorado (2026-11-29). Os 11 scripts de `tools/stock_probe` passam em `--self-test`. `StockSafetyTest` exige `Features.EXPERIMENTAL = false` no estado final.
+- APK de teste para o tablet: troque `EXPERIMENTAL` para `true` em `ui/Features.kt` só se precisar do preview, rode `./gradlew :app:assembleDebug`, devolva a `false` e instale `app/build/outputs/apk/debug/app-debug.apk` com `adb -s <serial> install -r`. A galeria e a foto OSC não dependem de `EXPERIMENTAL`.
 
 ### Como trabalhar com o dono
 
 - Respostas em português, curtas. Commit só quando o dono pedir; push e merge também.
 - Cada comando novo à câmera: preparar com dry run e self-test, mostrar exatamente o que será enviado e o risco, esperar "Sim, enviar", enviar **uma vez**, registrar o resultado em `docs/PLANO.md`, seção 13.
 - Comandos já aprovados para uso no app não autorizam experimentos novos. Captura, troca de modo e qualquer comando que possa alterar estado exigem aprovação específica na conversa.
-- O dono opera a câmera e o tablet; pergunte o que a tela da câmera mostrou quando importar.
-- Amostras reais ficam em `100PHOTO/` (fora do git). O APK oficial (`com.samsung.android.samsunggear360manager_1.0.22-43...apk`) está na raiz, fora do git: só extrair fatos técnicos, nunca copiar código Samsung nem executá-lo.
+- O dono opera a câmera e o tablet; pergunte o que a tela da câmera mostrou quando importar. Quando o dono precisar apertar o botão, avise só depois de a sessão estar pronta (o `companion_step.py` dá três bipes no PC).
+- Amostras reais ficam em `100PHOTO/` (fora do git). O APK oficial (`com.samsung.android.samsunggear360manager_1.0.22-43...apk`) está na raiz, fora do git: só extrair fatos técnicos do bytecode, nunca copiar código Samsung nem executá-lo.
 
 ### Privacidade
 
 - `360_0297.MP4` mostra uma criança: não usar para nada, nem metadados. `360_0295` mostra outras pessoas: não publicar. Comparações só com cenas sem crianças (ex.: `360_0303.JPG`).
-- `OpaiData` do `GetInfomation` começa com um identificador da unidade: não copiar para documentos públicos.
+- `OpaiData` do `GetInfomation` começa com um identificador da unidade, e `/osc/info` traz o número de série real: não copiar para documentos públicos nem para o repositório.
 
 ### Dispositivos
 
@@ -46,67 +46,65 @@ Leia esta seção primeiro. Detalhes de cada teste estão em `docs/PLANO.md`, se
 
   | Modo | Rede | Portas | O que dá |
   |---|---|---|---|
-  | "Connect to iOS" | `Gear 360(7F97)` | 7676, 7679, 9001 | status, preview ao vivo, arquivos (SOAP da Samsung) |
+  | "Connect to iOS" | `Gear 360(7F97)` | 7676, 7679, 9001 | status, galeria sem fio, preview ao vivo (SOAP da Samsung) |
   | "Connect to Street View" | `Gear 360(7F97).OSC`, senha de 8 dígitos na tela | 80 | foto remota já costurada, HDR (OSC v1) |
+- Desligamento automático da câmera: **15 min** sem uso físico (botões, menu). Consultas pela rede não o adiam.
 - Tablet de teste: Lenovo TB361FU, Android 16, sem giroscópio, tela apaga em 60 s. Decodifica até 2560x1440; 4K HEVC é recusado. Pacote `io.github.walterfr.gear360alive`; log do app em `files/log/events.txt` (`adb -s <serial> shell run-as io.github.walterfr.gear360alive cat files/log/events.txt`).
-- adb sem fio: o nome mDNS é `adb-HND2KQKK-RYUn3l` (às vezes aparece como `adb-HND2KQKK-RYUn3l (2)`), IP `192.168.1.189`, porta muda. Se `adb devices` vier vazio, rode `adb kill-server`, `adb start-server` e `adb mdns services`. Com o tablet na rede da câmera não há adb.
-- PC: Windows, Python 3.15, Android SDK em `%LOCALAPPDATA%\Android\Sdk`. Entra na câmera com `netsh wlan connect name="Gear 360(7F97)"`. A conexão cai às vezes, sobretudo após `UNSUBSCRIBE` e com o desligamento automático da câmera (5 min); os scripts checam a rede antes de enviar. No Git Bash, argumentos que começam com `/` são reescritos: por isso `--stream high|bc_high`.
+- adb sem fio: o nome mDNS é `adb-HND2KQKK-RYUn3l` (às vezes aparece como `adb-HND2KQKK-RYUn3l (2)`), IP `192.168.1.189`, porta muda. Se `adb devices` vier vazio, rode `adb kill-server`, `adb start-server`, espere alguns segundos e rode `adb mdns services`. Com o tablet na rede da câmera não há adb.
+- PC: Windows, Python 3.15, Android SDK em `%LOCALAPPDATA%\Android\Sdk`. Entra na câmera com `netsh wlan connect name="Gear 360(7F97)"`, **só se ainda não estiver nela**: o comando desassocia e reassocia, e a saída do único cliente derruba a rede da câmera. No Git Bash, argumentos que começam com `/` são reescritos: por isso `--stream high|bc_high`.
 - Modo "Connect to Android" usa Bluetooth e Wi-Fi Direct (`192.168.49.x`, pelo log da C200): não usado nem testado.
 
 ### Protocolo do firmware original (validado no R210)
 
-- Portas: 7676 (UPnP/SOAP), 7679 (stream), 9001 (arquivos). Descrição `/smp_2_` (o primeiro GET após pausa pode dar 503: normal). Controle `/smp_4_`, eventos `/smp_5_`. Cabeçalhos `User-Agent: SEC_RVF_ML_02:00:00:00:00:00` e `Access-Method: manual`.
+- Portas: 7676 (UPnP/SOAP), 7679 (stream e arquivos da galeria), 9001 (recusa GET direto). Descrição `/smp_2_` (o primeiro GET após pausa pode dar 503: normal). Controle `/smp_4_`, eventos `/smp_5_`. Cabeçalhos `User-Agent: SEC_RVF_ML_02:00:00:00:00:00` e `Access-Method: manual`.
 - Consultas seguras: as 10 de `tools/stock_probe/soap_query.py`. O app usa `X_GetSettingInformation` e `X_GetStorage`.
-- **Sequência de sessão testada, uma vez cada, com aprovação:** `SUBSCRIBE` (`CALLBACK: <http://<ip>:8059/evetSub>`, `NT: upnp:event`, `TIMEOUT: Second-300`) → 3 s → `SetOperationState` `changeToRVF` → 3 s → `GetInfomation` (sem argumentos) → 3 s → `GET /livestream_high.avi` (`User-Agent: Android Linux`) → fechar → `UNSUBSCRIBE`.
-- Resultados: `SUBSCRIBE` 200 com SID e `NOTIFY` (`OperationState=IDLE`, bateria, `RVF_CHARGING_STATUS` alterna `Erase`/`Off` no carregador, significado não confirmado). `changeToRVF` 200 em 0,04 s. `GetInfomation` 200 com URLs de stream, opções, `LastFileURL`, `FileCount` e `CalData` (20 inteiros com bits de `double`, iguais ao `opax` dos MP4). Stream: `206`, `TTTS`, **1280x640**, 11 Mbps, **cada `00VD` é um JPEG** (não HEVC), 14,985 fps (timestamps de 8008 a 120 kHz), **nenhum `00AU` nem `00VR`** em 5 s.
-- Depois do `UNSUBSCRIBE` (que costuma dar `RemoteDisconnected`), as portas fecham e a câmera volta sozinha em 50 a 107 s.
-- **Foto remota funciona pelo modo "Connect to Street View" (OSC v1, porta 80, rede `Gear 360(7F97).OSC` com senha de 8 dígitos na tela).** Testado em 2026-11-07: `camera.startSession` → `camera.takePicture` (uma vez) → `/osc/commands/status` até `done` (16,2 s) → `camera.closeSession`. Arquivo `SAM_0306.JPG` em `/mnt/mmc/DCIM/100PHOTO/`, **já costurado pela câmera** (5472x2736, XMP GPano `equirectangular`), diferente das fotos do botão (`360_*.JPG`, 5792x2896, duas lentes). `getOptions` só traz modo `image`, ISO e WB `auto` e HDR: sem controles manuais. Nesse modo só a porta 80 abre (sem preview nem SOAP). Ferramenta: `tools/stock_probe/osc_step.py --step options|picture`. `/osc/info` traz o número de série real: não publicar.
-- **`Shot` (SOAP) está suspenso e deixou de ser prioridade:** o único envio (sem sessão) travou o serviço; voltou desligando a câmera e tirando e recolocando o cartão. A foto remota agora vem pelo OSC. Só testar `Shot` de novo se for preciso foto em duas lentes (5792x2896) remota, dentro da sessão completa, em modo Photo, com aprovação.
-- Comandos OSC permitidos até agora: `camera.startSession`, `camera.getOptions`, `camera.takePicture`, `camera.closeSession`, `camera.getImage`, `/osc/state` e `/osc/commands/status`. `camera.getImage` testado em 2026-11-07: devolveu `SAM_0306.JPG` (5.764.246 bytes) em 0,96 s, SHA-256 idêntico ao cartão, sem sessão aberta. Ainda não testados: `listImages`, `getMetadata`, `setOptions` (HDR), `delete` (exige confirmação do dono).
+- **Sessão (como o app usa hoje):** um `SUBSCRIBE` por conexão (`CALLBACK: <http://<ip>:8059/evetSub>`, `NT: upnp:event`, `TIMEOUT: Second-120`), **renovado a cada 90 s** com `SUBSCRIBE` só com `SID` e `TIMEOUT` (sem `CALLBACK` nem `NT`). Testado em 2026-11-14: renovações 200, mesmo `SID`.
+- **Nunca enviar `UNSUBSCRIBE`.** Em 4 a 11 s a câmera desliga a rede do "Connect to iOS", e ela só volta reativando o menu (confirmado em 2026-11-14). Deixar a assinatura expirar não derruba a rede. Para encerrar, basta parar de renovar.
+- **Outras quedas da rede do iOS:** quando o único cliente sai da rede, mesmo por um instante (ex.: o PC reconectando), a câmera também desliga a rede: hipótese forte, três casos em 2026-11-14. Trocar o modo da câmera pelo menu derruba o serviço por uns 5 s, sem tirar o cliente da rede.
+- **Preview:** dentro da sessão, `SetOperationState` `changeToRVF` → 3 s → `GetInfomation` (sem argumentos) → 3 s → `GET /livestream_high.avi` (`User-Agent: Android Linux`): `206`, `TTTS`, **1280x640**, 11 Mbps, **cada `00VD` é um JPEG**, 14,985 fps. `GetInfomation` traz também URLs de stream, opções, `LastFileURL`, `FileCount` e `CalData` (iguais ao `opax` dos MP4).
+- **Galeria:** dentro da sessão, `SetOperationState` `changeToML` (evento `OperationState=TransitionToML`) → `Browse` do contêiner 8. Arquivos e miniaturas em URLs da porta 7679 dadas pelo `Browse`. Download de 911 KB em 0,23 s.
+- **Modo companheiro ("ML Shutter" do app oficial):** com a galeria aberta, o botão da câmera gera `OperationState=CaptureStartToML` e a câmera espera o app. Sem resposta, o botão trava e a câmera pode precisar ser reiniciada. A resposta, **uma vez por sessão**, é `X_ControllerStatus` com `StatusValue=Idle`, `StreamingOperationValue=Stop`, `ChangeStatusValue=NA`: testada em 2026-11-14, 200 em 0,03 s com `FunctionOperationStatus=Start`, e a foto foi gravada. Depois do `Start`, o app oficial relê a galeria por conta própria (não espera `UpldateML`, que não chegou no teste). Só em modo Photo: em Video, o botão inicia uma gravação e `changeToML` travou a câmera.
+- **Foto remota pelo modo "Connect to Street View" (OSC v1, porta 80).** `camera.startSession` → `camera.takePicture` (uma vez) → `/osc/commands/status` até `done` (16,2 s) → `camera.closeSession`. Arquivo `SAM_*.JPG` **já costurado pela câmera** (5472x2736, XMP GPano `equirectangular`), diferente das fotos do botão (`360_*.JPG`, 5792x2896, duas lentes). `getOptions` só traz modo `image`, ISO e WB `auto` e HDR: sem controles manuais. `camera.getImage` baixa o arquivo (SHA-256 igual ao do cartão).
+- **`Shot` (SOAP) está suspenso:** o único envio (sem sessão) travou o serviço. A foto remota vem pelo OSC ou pelo modo companheiro.
+- Comandos OSC permitidos até agora: `camera.startSession`, `camera.getOptions`, `camera.takePicture`, `camera.closeSession`, `camera.getImage`, `/osc/state` e `/osc/commands/status`. Ainda não testados: `listImages`, `getMetadata`, `setOptions` (HDR), `delete` (exige confirmação do dono).
 - Bloqueadas sempre: `X_SetFormat`, `X_SetReset`, `X_LogDumpOperation`, `X_SetSDKSupport`, `X_SetControllerInformation` (devolve `FotaUrlValue`), `ImportResource`, `X_SyncList`, `SetTotalCopyItems`, `X_MakePlaybackFile`. `GetIP` dá 401. `X_GetDeviceStatus` e `GetInfomation` não são consultas puras.
 
 ### Ferramentas (`tools/stock_probe/`, relatórios em `reports/`, fora do git)
 
-- `probe.py` (sonda só leitura), `soap_query.py` (consultas), `list_media.py`, `shot_once.py` (**não usar `--send`**), `session_step.py --step subscribe|rvf|info|stream [--stream high|bc_high]` (sem `--send` só mostra o que enviaria; `--self-test` roda contra câmera falsa; o stream nunca é gravado, só contagens e a estrutura dos primeiros blocos), `osc_step.py --step options|picture|image` (modo Street View; mesmo esquema de dry run, `--send` e `--self-test`; `picture` envia um único `takePicture` e só lê o status depois; `image` baixa um `fileUri` com `camera.getImage` e só guarda contagens e SHA-256).
-- No app, `OscClient.kt` usa `OscCommand` (lista permitida validada no R210) e está ligado a `StockCameraScreen` (liberado fora de `Features.EXPERIMENTAL`), com testes em `OscClientTest` sobre fixtures reais sem o número de série. **Validado no tablet em 2026-11-07:** tela da câmera mostrou `Capturing`, o tablet salvou `SAM_0307.JPG` em `Gear360Alive` e abriu a foto no visualizador 360.
+- Todos têm dry run por padrão, `--send` para enviar e `--self-test` contra câmera falsa. Nenhum envia `UNSUBSCRIBE`, exceto os passos antigos de `session_step.py`.
+- `probe.py` (sonda só leitura), `soap_query.py` (consultas), `list_media.py`, `shot_once.py` (**não usar `--send`**).
+- `session_step.py --step subscribe|rvf|info|stream [--stream high|bc_high]`: os passos de 2026-11-07, que terminam com `UNSUBSCRIBE` e por isso derrubam a rede; não usar sem motivo.
+- `osc_step.py --step options|picture|image` (modo Street View).
+- `ml_step.py` (galeria), `listen_button_events.py` (eventos do botão), `measure_keepalive.py` (desligamento automático), `download_file.py`.
+- `companion_step.py [--reply] [--download] [--duration N]`: galeria com o botão da câmera; `--reply` responde ao `CaptureStartToML` como o app oficial. Recusa fora do modo Photo e bipa quando é hora de apertar.
+- `renew_step.py`: renovação da assinatura e expiração.
+- `net_monitor.py [--minutes N]`: só leitura; a cada 2 s registra rede visível, PC conectado, ping, porta 7676 e `/smp_2_`, para separar os tipos de queda.
 
-### Preview ao vivo no tablet (funciona, ainda atrás de `EXPERIMENTAL`)
+### No app
 
-- `StockClient.openLive()` repete a sequência testada. `SUBSCRIBE`/`UNSUBSCRIBE` usam socket da `Network` da câmera, porque `HttpURLConnection` não aceita esses métodos. Escuta `NOTIFY` na 8059. Testes em `StockClientTest`.
-- `StockCameraScreen` mostra "Live preview (test)" só com `Features.EXPERIMENTAL`. Usa `SphereVideoView` e `LiveViewDecoder`, nunca reabre sozinho e pausa as consultas de status durante o stream.
-- Primeiro teste no tablet: tela preta com "Opening…" parado, porque o decodificador esperava HEVC. Corrigido: `LiveViewDecoder` reconhece JPEG (`isJpeg`) e desenha na `Surface`; `SphereVideoView.setSourceSize` define o tamanho do buffer.
-- Para testar, compile com `EXPERIMENTAL = true` e devolva a `false` depois.
-- **Validado no tablet em 2026-11-07:** imagem aparece, com atraso de cerca de 2 s e costura razoável em 360. A câmera voltou sozinha depois do preview.
-- Atraso medido (log `Live JPEG`, a cada 5 s): tablet decodifica em 10 a 15 ms e nunca acumula; chegam cerca de 9,6 quadros/s; uma fila estável de cerca de 2 s se forma antes do tablet, na câmera ou no Wi-Fi. `LiveViewDecoder` pula um JPEG quando outro inteiro já está esperando (ainda não aconteceu). `livestream_bc_high.avi` foi testado: 1440x720, mais pesado, mas com `00AU` e `00VR` (formato ainda não entendido). Com `WIFI_MODE_FULL_LOW_LATENCY` durante o preview, o tablet recebe 15 quadros/s sem fila; num teste, a vazão caiu depois de 15 s, por causa ainda desconhecida.
+- `StockCameraController` (em `link/`) é dono da conexão com a câmera no firmware original: rede, sessão única renovada, galeria, estado em camadas e modo detectado pela rede ou pelas portas. `StockCameraScreen` só observa.
+- `StockClient` só envia o que está nos enums `StockQuery` e `StockSessionAction`; `changeToML`/`changeToRVF` vão uma vez por sessão.
+- Galeria sem fio: lista todos os arquivos (uma página de 100), miniaturas e downloads um de cada vez, tique de "já salvo" (compara com `PhoneItem.savedKey`, que ignora maiúsculas e o " (1)" do Android) e não baixa duas vezes. **Validada no tablet em 2026-11-12 e 2026-11-14.**
+- Foto OSC: `OscClient` (lista `OscCommand`), ligada à tela da câmera fora de `EXPERIMENTAL`. Validada no tablet.
+- Preview ao vivo: atrás de `EXPERIMENTAL`. Funciona no tablet; com `WIFI_MODE_FULL_LOW_LATENCY` chegam 15 quadros/s sem fila, mas a vazão caiu depois de 15 s num teste.
+- O app solta a rede da câmera 5 min depois de sair da tela; "Desconectar" avisa que a câmera vai desligar o "Connect to iOS".
 
 ### Próximos passos
 
-1. **Fechar validação do fluxo principal:** testar importação por leitor de cartão OTG e confirmar que foto e vídeo exportados abrem como 360 no Google Photos/YouTube. Preservar originais e comparar hashes.
-2. **Estabilizar o preview:** repetir sessão mais longa e medir quadros/s, atraso e quedas; verificar especialmente a queda observada após ~15 s com Wi-Fi de baixa latência. Não liberar de `Features.EXPERIMENTAL` até haver sessão longa estável e encerramento/reconexão previsíveis.
-3. **Tornar o caminho de foto mais simples:** reduzir a fricção entre conectar no modo Street View (OSC), capturar, baixar e abrir/compartilhar; deixar explícito que OSC produz foto já costurada e não oferece vídeo.
-4. **Completar o fluxo de mídia local:** importação resiliente de pastas/cartão, progresso/cancelamento e recuperação após sair do app. Já há importação em segundo plano, mas ainda falta cancelamento e validação com leitor real.
-5. **Qualidade e compatibilidade:** conferir OPAI contra cenas sem pessoas identificáveis, validar em mais de uma distância e testar em outro Android antes de generalizar a calibração desta unidade. Manter saída 2560x1280 como caminho garantido no tablet; tratar 4K com aviso e alternativa segura.
-6. **Confiabilidade para distribuição:** checar acessibilidade e textos em português, fluxo de permissões/rede, falhas sem arquivo parcial, CI, licença/avisos e instruções de instalação. Só então preparar APK de release assinado fora do repositório.
+1. **Modo companheiro no app:** depois do `X_ControllerStatus` com `Start`, reler a galeria até a foto nova aparecer e baixar o original em duas lentes. Testar antes pelo PC com `companion_step.py --reply --download`, ajustado para reler a lista após o `Start`.
+2. **Preview depois da galeria na mesma sessão** (`changeToML` → `changeToRVF`): não testado; testar pelo PC antes de liberar o preview de `EXPERIMENTAL`.
+3. **Preview longo:** medir se a queda de vazão após ~15 s se repete com a sessão única.
+4. **Aviso de desligamento automático** (15 min sem uso físico) e reconexão quando a câmera desliga a rede: o app deve pedir para reativar o menu, não tentar sozinho.
+5. Pendências M2: importação por leitor de cartão OTG, cancelamento de importação, confirmar foto e vídeo exportados como 360 no Google Photos/YouTube, OPAI em cenas sem pessoas, outro Android.
+6. Distribuição: acessibilidade, textos em português, permissões, CI, licença e APK de release assinado fora do repositório.
 
 ### Avaliação do estágio e direção do produto
 
-- **Já entrega valor:** status da câmera no firmware original; foto remota OSC já costurada e baixada para o tablet; importação de fotos/vídeos, stitch local com calibração R210, exportação GPano/360 e compartilhamento. A câmera permanece no firmware original. Comparação visual com ActionDirector foi considerada boa em cenas a mais de ~1,5 m; paralaxe em objetos próximos é limite óptico.
-- **Ainda experimental:** preview ao vivo (funciona, mas a taxa/latência degrada em sessões longas); recursos avançados de vídeo e estabilização. `vrot` do R210 não traz yaw nas amostras analisadas; não prometer FlowState. `Features.EXPERIMENTAL` deve ficar `false` por padrão.
-- **Limites do hardware testado:** Lenovo TB361FU não decodifica HEVC 4K; 2560x1280@30 é o alvo confiável conhecido. Isso é limite do tablet, não da câmera nem de todos os Androids.
-- **Sem controle remoto de vídeo validado:** OSC testado só para foto. SOAP `Shot` travou o serviço uma vez e continua suspenso. Não testar gravação remota nem reativar `Shot` sem hipótese clara, preparação, aprovação específica e plano de recuperação.
-- **Ordem de produto recomendada:** (1) experiência simples e confiável para importar → costurar → visualizar/compartilhar; (2) captura de foto OSC guiada; (3) estabilizar preview; (4) ampliar formatos/dispositivos; (5) só então investigar captura remota de vídeo e recursos avançados.
+- **Já entrega valor:** status da câmera; galeria sem fio com download e tique de "já salvo"; foto remota OSC já costurada; importação de fotos/vídeos, stitch local com calibração R210, exportação GPano/360 e compartilhamento. A câmera permanece no firmware original. Costura comparável ao ActionDirector em cenas a mais de ~1,5 m; paralaxe em objetos próximos é limite óptico.
+- **Ainda experimental:** preview ao vivo; modo companheiro; recursos avançados de vídeo e estabilização. `vrot` do R210 não traz yaw nas amostras analisadas; não prometer FlowState.
+- **Limites do hardware testado:** o tablet não decodifica HEVC 4K; 2560x1280@30 é o alvo confiável conhecido.
+- **Sem controle remoto de vídeo validado.** Não testar gravação remota nem reativar `Shot` sem hipótese clara, preparação, aprovação específica e plano de recuperação.
 - **Evitar por enquanto:** firmware modificado, escrita no cartão, IA de rastreamento, HDR/bracketing não testado, streaming para OBS e controles remotos presumidos. A câmera é única e a prioridade é preservá-la.
-
-### Quedas em “Connect to iOS”: diagnóstico e melhorias
-
-- **Ainda sem causa única confirmada.** Já houve queda de rede antes de comandos SOAP e queda durante preview; também há desligamento automático configurado em `5min`, queda temporária de serviços após `UNSUBSCRIBE` e relato de o PC perder a conexão quando o tablet entra na rede. São eventos diferentes até prova em contrário.
-- Distinguir sempre: (1) câmera deixou de anunciar o SSID; (2) tablet perdeu a rede Wi-Fi; (3) Wi-Fi segue ligado, mas serviço/porta da câmera parou; (4) só o app perdeu a sessão. Não chamar todos de “câmera desconectou”.
-- Próximo teste deve registrar horário e, se possível por ADB USB, `NetworkCallback` (`onAvailable`/`onLost`), SSID/BSSID, rota/IP, ping para `192.168.43.1`, falhas/latência de cada endpoint e estado/tela da câmera. Não registrar senha, número de série, `OpaiData` nem conteúdo de mídia.
-- Repetir comparando **um cliente por vez** (PC ou tablet), câmera carregada e parada, com a tela da câmera visível. Observar se a rede cai perto do `AutoPowerOffValue=5min`; não alterar esse ajuste sem aprovação. Depois comparar preview com Wi-Fi normal e `WIFI_MODE_FULL_LOW_LATENCY` em sessões separadas.
-- A documentação Android diz que `WifiNetworkSpecifier` é uma conexão local sem internet e pode coexistir como rede secundária; usar sockets presos explicitamente à `Network` da câmera e não depender da rota padrão/internet. A chamada `onLost` deve atualizar a UI. A conexão secundária não prova que o AP da câmera aceita vários clientes.
-- `WIFI_MODE_FULL_LOW_LATENCY` prioriza latência enquanto o app está em primeiro plano e a tela ligada; pode reduzir throughput, bateria e frequência de varredura. Como o stream `high` usa ~11 Mbps, não presumir que esse lock melhora sessões longas: medir quedas, atraso e vazão com e sem ele.
-- Melhorias de app recomendadas: estado de conexão por camada (“Wi-Fi conectada”, “câmera responde”, “sessão/preview ativo”); horário e causa da última falha; teste de saúde somente leitura; encerramento explícito da sessão; reconexão com espera crescente e limite, sem repetir comandos de captura nem reabrir stream automaticamente; instrução clara quando a câmera precisa voltar ao menu Connect.
-- Só liberar preview experimental depois de validar sessões repetidas e longas, recuperação após `onLost`, e confirmação de que o app não deixa a câmera presa. Enquanto não houver essa evidência, oferecer importação/local stitch como caminho confiável.
 
 ### Correções a este arquivo
 
