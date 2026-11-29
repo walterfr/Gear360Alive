@@ -615,9 +615,9 @@ Testada a comutação oficial para o modo Media List via SOAP:
 
 ### Pendências
 
-- Rodar nos modos "Connect to Android" e "Connect to Street View" (baixa prioridade: o caminho principal já responde).
-- `Browse` do contêiner 8 e GET de um arquivo na porta 9001. O cartão quase não tem dados, então vale gravar amostras antes.
-- Copiar amostras do cartão.
+Revisada em 2026-11-29. Resolvidos desde a lista original de 2026-11-06: o modo "Connect to Street View" (foto remota por OSC), o `Browse` do contêiner 8 (depois do `changeToML`, com os arquivos servidos na porta 7679; GET direto na 9001 é recusado) e a cópia de amostras (em `100PHOTO/`, fora do git).
+
+- Rodar no modo "Connect to Android" (baixa prioridade: usa Bluetooth e Wi-Fi Direct, e o caminho principal já responde).
 - Os relatórios contêm identificadores da câmera; ficam fora do git. Anonimizar antes de virar fixtures.
 
 ## 14. Plano de Conexão e Evolução do Produto (4 Fases)
