@@ -66,6 +66,7 @@ sealed interface SessionLayerState {
 data class StockCameraState(
     val mode: StockMode = StockMode.IOS,
     val wifi: WifiLayerState = WifiLayerState.Disconnected,
+    val connectedAtMillis: Long? = null,
     val health: CameraHealthState = CameraHealthState.Unknown,
     val session: SessionLayerState = SessionLayerState.Idle,
     val lastDropReason: String? = null,
@@ -215,6 +216,7 @@ class StockCameraController(
                 _state.update {
                     it.copy(
                         wifi = WifiLayerState.Connected(host = host),
+                        connectedAtMillis = System.currentTimeMillis(),
                         health = CameraHealthState.Unknown,
                         lastDropReason = null
                     )
@@ -243,6 +245,7 @@ class StockCameraController(
                 _state.update {
                     it.copy(
                         wifi = WifiLayerState.Lost(now),
+                        connectedAtMillis = null,
                         lastDropReason = "Wi-Fi connection lost"
                     )
                 }
@@ -260,6 +263,7 @@ class StockCameraController(
                 _state.update {
                     it.copy(
                         wifi = WifiLayerState.Unavailable(now),
+                        connectedAtMillis = null,
                         lastDropReason = "Wi-Fi unavailable or canceled"
                     )
                 }
@@ -332,6 +336,7 @@ class StockCameraController(
         _state.update {
             it.copy(
                 wifi = WifiLayerState.Disconnected,
+                connectedAtMillis = null,
                 health = CameraHealthState.Unknown,
                 session = SessionLayerState.Idle
             )
@@ -542,7 +547,26 @@ class StockCameraController(
         disconnect()
     }
 
-    private companion object {
-        const val BACKGROUND_RELEASE_MS = 5 * 60_000L
+    companion object {
+        private const val BACKGROUND_RELEASE_MS = 5 * 60_000L
+        const val AUTO_OFF_WARN_MINUTES = 3
+        private val AUTO_OFF_REGEX = Regex("""^\s*(\d+)\s*(?:min(?:ute)?s?)?\s*$""", RegexOption.IGNORE_CASE)
+
+        fun parseAutoPowerOffMinutes(raw: String?): Int? {
+            val match = raw?.let { AUTO_OFF_REGEX.matchEntire(it) } ?: return null
+            return match.groupValues[1].toIntOrNull()?.takeIf { it > 0 }
+        }
+
+        fun autoPowerOffMinutesRemaining(
+            connectedAtMillis: Long?,
+            autoPowerOffRaw: String?,
+            nowMillis: Long,
+        ): Int? {
+            if (connectedAtMillis == null) return null
+            val minutes = parseAutoPowerOffMinutes(autoPowerOffRaw) ?: return null
+            val elapsedMs = (nowMillis - connectedAtMillis).coerceAtLeast(0L)
+            val remainingMs = (minutes * 60_000L) - elapsedMs
+            return if (remainingMs <= 0L) 0 else ((remainingMs + 59_999L) / 60_000L).toInt()
+        }
     }
 }

@@ -63,12 +63,19 @@ fun ImportCard() {
             is ImportState.Done -> with(current.result) {
                 stringResource(R.string.import_done, imported, alreadyHere, skipped, failed)
             }
+            ImportState.Cancelled -> stringResource(R.string.import_cancelled)
             ImportState.Failed -> stringResource(R.string.import_failed)
         }
         if (status != null) {
             Spacer(Modifier.height(12.dp))
             val bad = current is ImportState.Failed || (current as? ImportState.Done)?.result?.failed?.let { it > 0 } == true
             Label(status, size = 14.sp, color = if (bad) colors.bad else colors.text2)
+        }
+        if (running) {
+            Spacer(Modifier.height(10.dp))
+            PillButton(stringResource(R.string.action_cancel), Modifier.fillMaxWidth(), icon = AppIcons.Close) {
+                imports.cancel()
+            }
         }
     }
     Card(padding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {

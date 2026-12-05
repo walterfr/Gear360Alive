@@ -178,6 +178,10 @@ fun StockCameraScreen() {
                 if (problem != null) {
                     Spacer(Modifier.height(12.dp))
                     Label(problem, size = 14.sp, color = colors.bad)
+                    if (wifi is WifiLayerState.Lost) {
+                        Spacer(Modifier.height(6.dp))
+                        Label(stringResource(R.string.stock_lost_menu_hint), size = 13.sp, color = colors.text2)
+                    }
                 }
             }
         } else if (isOsc) {
@@ -260,6 +264,31 @@ fun StockCameraScreen() {
                         StatusLine(stringResource(R.string.stock_card), cardText(current))
                         StatusLine(stringResource(R.string.stock_mode), current.mode ?: "?")
                         StatusLine(stringResource(R.string.stock_auto_off), current.autoPowerOff ?: "?")
+                        var nowMillis by remember(state.connectedAtMillis) { mutableLongStateOf(System.currentTimeMillis()) }
+                        LaunchedEffect(state.connectedAtMillis, current.autoPowerOff) {
+                            nowMillis = System.currentTimeMillis()
+                            while (true) {
+                                delay(30_000L)
+                                nowMillis = System.currentTimeMillis()
+                            }
+                        }
+                        val remaining = StockCameraController.autoPowerOffMinutesRemaining(
+                            state.connectedAtMillis,
+                            current.autoPowerOff,
+                            nowMillis,
+                        )
+                        if (remaining != null && remaining <= StockCameraController.AUTO_OFF_WARN_MINUTES) {
+                            Label(
+                                if (remaining > 0) {
+                                    stringResource(R.string.stock_auto_off_warning, remaining)
+                                } else {
+                                    stringResource(R.string.stock_auto_off_imminent)
+                                },
+                                size = 13.sp,
+                                color = colors.bad,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                        }
                         StatusLine(stringResource(R.string.stock_firmware), current.firmware ?: "?")
                     }
                     is CameraHealthState.Unresponsive -> {

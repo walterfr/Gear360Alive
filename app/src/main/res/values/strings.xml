@@ -314,6 +314,7 @@
     <string name="stock_connect">Connect</string>
     <string name="stock_joining">Connecting…</string>
     <string name="stock_lost">The camera\'s Wi-Fi went off. It may have switched itself off: start it again from its menu.</string>
+    <string name="stock_lost_menu_hint">Re-enable the Wi-Fi mode in the camera menu before tapping Connect again.</string>
     <string name="stock_not_found">Camera network not found. Check it is on, and that the code is right.</string>
     <string name="stock_reading">Reading the camera…</string>
     <string name="stock_no_answer">The camera is not answering.</string>
@@ -323,6 +324,8 @@
     <string name="stock_card_free">%1$.1f GB free of %2$.1f GB</string>
     <string name="stock_mode">Mode</string>
     <string name="stock_auto_off">Auto power off</string>
+    <string name="stock_auto_off_warning">Auto power off in ~%1$d min. Network activity does not reset it: press a button on the camera to keep it on.</string>
+    <string name="stock_auto_off_imminent">Auto power off time reached. Press a button on the camera if it is still on.</string>
     <string name="stock_firmware">Firmware</string>
     <string name="stock_preview">Live preview (test)</string>
     <string name="stock_preview_note">The preview sends the camera the commands of its own app to show the picture. It takes no photo and records nothing.</string>
@@ -349,6 +352,7 @@
     <string name="import_folder">Import folder</string>
     <string name="import_listing">Looking for photos and videos…</string>
     <string name="import_failed">Could not read that folder. Is the card still connected?</string>
+    <string name="import_cancelled">Import cancelled.</string>
     <string name="share_action">Share</string>
     <string name="export_already_360">This video is already stitched. Share it to send it to Google Photos, YouTube or another app.</string>
 </resources>

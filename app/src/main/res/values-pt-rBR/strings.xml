@@ -1,0 +1,356 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Generic -->
+    <string name="back">Voltar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_refresh">Atualizar</string>
+    <string name="action_retry">Tentar novamente</string>
+    <string name="camera_generic">Gear 360</string>
+
+    <!-- Home -->
+    <string name="welcome_title">Sua Gear 360, no firmware original</string>
+    <string name="welcome_text">O Gear360 Alive não altera a câmera. Por enquanto ele lê o status da câmera e trabalha com os arquivos que você importar. Fotografar pelo app ainda está em desenvolvimento.</string>
+    <string name="welcome_action">Configurar a câmera</string>
+    <string name="adapter_not_supported">Esta câmera ainda não tem suporte completo (%1$s): só é exibido o que ela informa.</string>
+    <string name="status_battery">Bateria</string>
+    <string name="status_storage">Cartão SD</string>
+    <string name="battery_charging">Carregando</string>
+    <string name="battery_full">Carregada</string>
+    <string name="battery_temperature">%1$.0f °C</string>
+    <string name="storage_no_card">Sem cartão</string>
+    <string name="storage_free_of">livres de %1$s</string>
+
+    <!-- Link states -->
+    <string name="state_not_paired">Não configurada</string>
+    <string name="state_idle">Desconectada</string>
+    <string name="state_waking">Ligando o Wi-Fi da câmera…</string>
+    <string name="state_joining">Procurando o Wi-Fi da câmera…</string>
+    <string name="state_handshake">No Wi-Fi da câmera, aguardando resposta…</string>
+    <string name="state_connected">Conectada</string>
+    <string name="state_not_found">Câmera não encontrada. Ela está ligada e com o cartão SD inserido?</string>
+    <string name="state_no_server">A câmera não responde</string>
+    <string name="state_unsupported_version">A câmera usa o protocolo %1$s: atualize o app</string>
+
+    <!-- Capture -->
+    <string name="capture_title">FOTOGRAFAR</string>
+    <string name="capture_action">Fotografar</string>
+    <string name="capture_hint">Toque para tirar uma foto</string>
+    <string name="capture_busy">A câmera está fotografando…</string>
+    <string name="capture_done">Pronto: %1$d novo(s) arquivo(s)</string>
+    <string name="capture_last">Última foto</string>
+    <string name="mode_photo">JPG</string>
+    <string name="mode_raw">RAW</string>
+    <string name="mode_raw_photo">RAW + JPG</string>
+    <string name="quality_sfine">Super fina</string>
+    <string name="quality_fine">Fina</string>
+    <string name="quality_norm">Normal</string>
+    <!-- Camera settings (protocol §5.12) -->
+    <string name="setting_lens">Lente</string>
+    <string name="setting_photo_size">Tamanho da foto</string>
+    <string name="setting_video_size">Resolução do vídeo</string>
+    <string name="setting_timer">Temporizador</string>
+    <string name="setting_timelapse_interval">Intervalo</string>
+    <string name="setting_loop_time">Duração do loop</string>
+    <string name="shoot_mode_photo">Foto</string>
+    <string name="shoot_mode_video">Vídeo</string>
+    <string name="shoot_mode_timelapse">Time-lapse</string>
+    <string name="shoot_mode_looping">Loop</string>
+    <string name="shoot_mode_burst">Disparo contínuo</string>
+    <string name="shoot_mode_slowmo">Câmera lenta</string>
+    <string name="lens_dual">360°</string>
+    <string name="lens_rear">180° traseira</string>
+    <string name="lens_front">180° frontal</string>
+    <string name="photo_size_dual_large">360° grande</string>
+    <string name="photo_size_dual_small">360° pequena</string>
+    <string name="photo_size_single_wide">180° ampla</string>
+    <string name="timer_off">Desligado</string>
+    <string name="value_seconds">%1$s s</string>
+    <string name="value_minutes">%1$s min</string>
+    <string name="value_max">Máx.</string>
+    <string name="power_reboot">Reiniciar câmera</string>
+    <string name="power_off">Desligar câmera</string>
+    <string name="power_reboot_title">Reiniciar a câmera?</string>
+    <string name="power_reboot_message">A câmera reinicia e o Wi-Fi dela volta em cerca de meio minuto; o app reconecta sozinho.</string>
+    <string name="power_off_title">Desligar a câmera?</string>
+    <string name="power_off_message">Para usá-la novamente, ligue pelo botão dela.</string>
+    <string name="power_reboot_done">A câmera está reiniciando</string>
+    <string name="power_off_done">A câmera está desligando</string>
+    <string name="connection_wifi">Wi-Fi %1$s GHz · canal %2$d · %3$d Mbit/s</string>
+    <string name="liveview_title">Visualização ao vivo</string>
+    <string name="liveview_connecting">Iniciando a transmissão da câmera…</string>
+    <string name="liveview_failed">A visualização ao vivo parou: %1$s</string>
+    <string name="liveview_info">%1$d×%2$d · %3$d fps</string>
+    <string name="liveview_hint">As duas lentes como a câmera as vê. A câmera fecha a visualização ao vivo para tirar uma foto ou gravar.</string>
+    <string name="liveview_hint_full">Toque na imagem para tela cheia.</string>
+    <string name="value_never">Nunca</string>
+    <string name="setting_ev">Exposição</string>
+    <string name="setting_iso_limit">Limite de ISO</string>
+    <string name="setting_white_balance">Balanço de branco</string>
+    <string name="setting_metering">Medição</string>
+    <string name="setting_hdr">HDR</string>
+    <string name="setting_sharpness">Nitidez</string>
+    <string name="setting_wind_cut">Filtro de vento</string>
+    <string name="setting_audio">Som</string>
+    <string name="setting_beep">Sons da câmera</string>
+    <string name="setting_led">LEDs indicadores</string>
+    <string name="setting_auto_power_off">Desligamento automático</string>
+    <string name="setting_raw">Salvar também em RAW</string>
+    <string name="setting_raw_hint">Os dados do sensor de ambas as lentes, em DCIM/RAW: cerca de 60 MB por foto na Gear 360 2016, 34 MB na 2017. Apenas fotos 360. Com pouca luz não têm redução de ruído.</string>
+    <string name="settings_more">Mais configurações</string>
+    <string name="settings_less">Menos configurações</string>
+    <string name="value_off">Desligado</string>
+    <string name="value_on">Ligado</string>
+    <string name="wb_auto">Automático</string>
+    <string name="wb_daylight">Luz do dia</string>
+    <string name="wb_cloudy">Nublado</string>
+    <string name="wb_incandescent">Incandescente</string>
+    <string name="wb_fluorescent">Fluorescente</string>
+    <string name="wb_underwater">Subaquático</string>
+    <string name="metering_multi">Multi</string>
+    <string name="metering_center">Ponderada ao centro</string>
+    <string name="metering_spot">Pontual</string>
+    <string name="beep_off">Desligados</string>
+    <string name="beep_low">Baixos</string>
+    <string name="beep_mid">Médios</string>
+    <string name="beep_high">Altos</string>
+    <string name="video_size_value">%1$s · %2$s fps</string>
+    <!-- Recording (protocol §5.13) -->
+    <string name="record_start">Iniciar gravação</string>
+    <string name="record_stop">Parar gravação</string>
+    <string name="record_hint">Toque para iniciar a gravação</string>
+    <string name="record_hint_timelapse">Toque para iniciar o time-lapse</string>
+    <string name="record_running">Gravando · %1$s · toque para parar</string>
+    <string name="record_saving">Salvando o vídeo…</string>
+    <string name="record_done">Salvo: %1$s</string>
+    <string name="error_wrong_mode">Troque o modo de captura primeiro</string>
+
+    <!-- Errors -->
+    <string name="error_busy">A câmera está ocupada, tente novamente em instantes</string>
+    <string name="error_no_storage">Sem cartão SD na câmera</string>
+    <string name="error_capture_timeout">A câmera demorou demais; a foto ainda pode aparecer na galeria</string>
+    <string name="error_unsupported">Esta câmera não suporta isso</string>
+    <string name="error_not_found">O arquivo não está mais na câmera</string>
+    <string name="error_link">Contato perdido com a câmera</string>
+    <string name="error_camera">A câmera recusou (%1$s)</string>
+    <string name="error_memory">Memória insuficiente no telefone para esta foto</string>
+
+    <!-- Permissions -->
+    <string name="permission_missing">Faltam permissões ao app: sem elas não é possível acordar a câmera por Bluetooth nem acessar o Wi-Fi dela.</string>
+    <string name="permission_grant">Permitir</string>
+
+    <!-- Transfers (foreground service) -->
+    <string name="transfer_channel">Transferências</string>
+    <string name="transfer_running">Copiando arquivos</string>
+
+    <!-- Pairing -->
+    <string name="pair_title">Configurar</string>
+    <string name="pair_step_sd">Coloque um cartão microSD na câmera.</string>
+    <string name="models_title">ANTES DE COMEÇAR</string>
+    <string name="models_custom_firmware">Precisa de firmware modificado na câmera, que este app não usa.</string>
+    <string name="models_stock_firmware">Funciona com o firmware original.</string>
+    <string name="models_coming">Ainda sem suporte.</string>
+    <string name="pair_step_power">Ligue a câmera: por 3 minutos ela aceita um novo telefone. Se estiver ligada há mais tempo, desligue e ligue novamente.</string>
+    <string name="pair_code_label">CÓDIGO DA CÂMERA</string>
+    <string name="pair_code_placeholder">Código de 8 dígitos</string>
+    <string name="pair_code_invalid">Pelo menos %1$d caracteres</string>
+    <string name="pair_find">Encontrar a câmera</string>
+    <string name="pair_not_found">O Wi-Fi da câmera não foi selecionado</string>
+    <string name="pair_fallback_text">Se o Android não mostrar a câmera na janela dele, o app ainda pode conectar pelo nome da rede. Nesse caso o Android pergunta toda vez.</string>
+    <string name="pair_fallback_action">Conectar sem memorizar</string>
+    <string name="pair_done">Câmera salva, conectando…</string>
+
+    <!-- Gallery and files -->
+    <string name="gallery_title">Galeria</string>
+    <string name="gallery_count">%1$d arquivos no cartão</string>
+    <string name="gallery_loading">Lendo o cartão…</string>
+    <string name="gallery_empty">Ainda não há fotos ou vídeos no cartão</string>
+    <string name="gallery_not_connected">Conecte-se à câmera para ver os arquivos dela</string>
+    <string name="file_gone">Este arquivo não está mais na câmera</string>
+    <string name="file_kind">Tipo</string>
+    <string name="file_size">Tamanho</string>
+    <string name="file_date">Data (relógio da câmera)</string>
+    <string name="file_path">No cartão</string>
+    <string name="kind_photo">Foto 360° (duplo fisheye)</string>
+    <string name="kind_raw">RAW</string>
+    <string name="kind_video">Vídeo</string>
+    <string name="kind_other">Outro arquivo</string>
+    <string name="download_action">Salvar no telefone</string>
+    <string name="download_again">Salvar novamente</string>
+    <string name="download_resume">Retomar</string>
+    <string name="download_running">Salvando… %1$d%%</string>
+    <string name="download_failed">A transferência parou. Retomar continua de onde parou.</string>
+    <string name="download_saved">No telefone, na pasta %1$s</string>
+    <string name="dng_title">RAW</string>
+    <string name="dng_info">Os dados do sensor de ambas as lentes, %1$s na câmera. Salvos como um único DNG para editores RAW, com as duas lentes lado a lado.</string>
+    <string name="dng_action">Salvar DNG</string>
+    <string name="dng_again">Salvar DNG novamente</string>
+    <string name="dng_running">Salvando o DNG… %1$d%%</string>
+    <string name="dng_failed">O DNG não foi salvo. Tentar novamente retoma a transferência de onde parou.</string>
+    <string name="dng_saved">Em Download/%1$s no telefone</string>
+    <string name="dng_all_action">Salvar RAW como DNG</string>
+    <string name="dng_all_title">Salvar %1$d DNG?</string>
+    <string name="dng_all_message">%1$s vêm da câmera; os DNGs vão para Download/%2$s no telefone. A câmera fica conectada até terminar.</string>
+    <string name="dng_all_running">Salvando DNG %1$d de %2$d</string>
+    <string name="dng_all_done">%1$d DNG salvos em Download/%2$s</string>
+    <string name="dng_all_partial">%1$d DNG salvos, %2$d falharam: abra a foto para tentar novamente</string>
+    <string name="dng_all_stopped">Interrompido: %1$d DNG salvos</string>
+    <string name="delete_action">Apagar</string>
+    <string name="delete_title">Apagar da câmera?</string>
+    <string name="delete_message">%1$s será removido do cartão SD. As cópias no telefone permanecem.</string>
+    <string name="delete_message_raw">%1$s e o RAW dele serão removidos do cartão SD. As cópias no telefone permanecem.</string>
+    <string name="delete_done">%1$s apagado</string>
+    <string name="gallery_selected">%1$d selecionado(s)</string>
+    <string name="select_all">Selecionar tudo</string>
+    <string name="select_none">Limpar seleção</string>
+    <string name="selection_close">Concluir</string>
+    <string name="delete_many_title">Apagar %1$d arquivos da câmera?</string>
+    <string name="delete_many_message">Eles serão removidos do cartão SD. As cópias no telefone permanecem.</string>
+    <string name="delete_many_message_raw">Eles serão removidos do cartão SD, junto com seus arquivos RAW. As cópias no telefone permanecem.</string>
+    <string name="delete_many_done">%1$d apagados</string>
+    <string name="delete_many_partial">%1$d apagados, %2$d falharam: %3$s</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Configurações</string>
+    <string name="settings_camera">Câmera</string>
+    <string name="info_model">Modelo</string>
+    <string name="info_firmware">Firmware</string>
+    <string name="info_network">Wi-Fi</string>
+    <string name="info_adapter">Suporte à câmera</string>
+    <string name="info_server">Servidor da câmera</string>
+    <string name="camera_in_use">Em uso: %1$s</string>
+    <string name="settings_add_camera">Adicionar câmera</string>
+    <string name="settings_repair">Configurar novamente</string>
+    <string name="settings_forget">Esquecer</string>
+    <string name="forget_title">Esquecer a câmera?</string>
+    <string name="forget_message">O app para de se conectar a ela. Para usá-la novamente, pareie de novo em até 3 minutos após ligá-la.</string>
+    <string name="settings_look">Aparência</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="settings_accent">Cor de destaque</string>
+    <string name="settings_haptics">Vibração ao tocar</string>
+    <string name="settings_support">Suporte</string>
+    <string name="settings_developer">Desenvolvedor</string>
+    <string name="dev_host_text">Conversar com um servidor de câmera nesta rede (o simulador no PC) em vez do Wi-Fi da câmera.</string>
+    <string name="dev_host_use">Usar</string>
+    <string name="dev_host_clear">Voltar para a câmera</string>
+    <string name="settings_version">Versão %1$s</string>
+
+    <!-- Log -->
+    <string name="log_title">Log</string>
+    <string name="log_phone">Telefone</string>
+    <string name="log_camera">Câmera</string>
+    <string name="log_clear">Limpar</string>
+    <string name="log_copy">Copiar</string>
+    <string name="log_copied">Log copiado</string>
+    <string name="log_empty">Nada ainda</string>
+
+    <!-- 360 viewer and stitching -->
+    <string name="pano_open">Ver em 360°</string>
+    <string name="pano_fetching">Baixando o original… %1$d%%</string>
+    <string name="pano_preparing">Preparando a imagem…</string>
+    <string name="pano_failed">Não foi possível abrir a foto: %1$s</string>
+    <string name="pano_save">Salvar foto 360°</string>
+    <string name="pano_saving">Unindo as duas lentes…</string>
+    <string name="pano_saved">Foto 360° salva na pasta %1$s</string>
+    <string name="pano_hint">Arraste para olhar ao redor, faça pinça para zoom, toque duas vezes para voltar.</string>
+    <string name="pano_full">Tela cheia</string>
+    <string name="gallery_tab_camera">Na câmera</string>
+    <string name="gallery_tab_phone">No telefone</string>
+    <string name="phone_subtitle">Fotos e vídeos salvos pelo app</string>
+    <string name="phone_empty">Nada salvo ainda: o que você baixar ou costurar vai para a pasta %1$s.</string>
+    <string name="pano_mode_normal">Normal</string>
+    <string name="pano_mode_planet">Pequeno planeta</string>
+    <string name="pano_mode_tunnel">Túnel</string>
+    <string name="pano_straighten">Endireitar</string>
+    <string name="pano_straighten_value">%1$+.1f°</string>
+    <string name="pano_first_view">Definir visão inicial</string>
+    <string name="pano_first_view_done">A foto 360° abrirá olhando para cá</string>
+    <string name="pano_reset">Desfazer edições</string>
+    <string name="pano_format">Formato</string>
+    <string name="pano_kind_360">Foto 360°</string>
+    <string name="pano_kind_flat">Foto normal</string>
+    <string name="pano_hint_flat">Arraste a imagem ou o quadro, faça pinça em qualquer um para dar zoom.</string>
+    <string name="pano_rotate_value">Girar %1$+.1f°</string>
+    <string name="pano_save_flat">Salvar foto</string>
+    <string name="pano_saving_flat">Salvando…</string>
+    <string name="pair_step_find">Toque em Encontrar a câmera e escolha a sua. Depois o Android mostra sua própria janela uma vez: escolha a rede G360R.</string>
+    <string name="pair_searching">Procurando…</string>
+    <string name="pair_none">Nenhuma câmera encontrada. Esta versão ainda não consegue conectar a uma câmera no firmware original.</string>
+    <string name="pair_choose">ESCOLHA SUA CÂMERA</string>
+    <string name="pair_use">Parear</string>
+    <string name="pair_connecting">Conectando à câmera…</string>
+    <string name="pair_wifi_on">Ligando o Wi-Fi da câmera…</string>
+    <string name="pair_pick_network">Escolha a rede %1$s na janela do Android</string>
+    <string name="pair_closed">A câmera só aceita um novo telefone nos primeiros 3 minutos após ser ligada: desligue e ligue novamente e tente de novo.</string>
+    <string name="pair_failed">Falha no pareamento: %1$s</string>
+    <string name="pair_permission">O app precisa da permissão de Bluetooth para encontrar a câmera.</string>
+    <string name="pair_manual">Câmera sem Bluetooth? Digite o código dela</string>
+    <string name="pair_find_wifi">Encontrar o Wi-Fi da câmera</string>
+
+    <!-- Import -->
+    <string name="import_text">Copia fotos e vídeos de um leitor de cartão ou de uma pasta. Os originais ficam intactos, e a cópia continua mesmo se você sair desta tela.</string>
+    <string name="import_action">Importar arquivos</string>
+    <string name="import_running">Importando %1$d de %2$d…</string>
+    <string name="import_done">Importados: %1$d. Já estavam aqui: %2$d. Ignorados: %3$d. Falharam: %4$d.</string>
+
+    <!-- Export limits -->
+    <string name="export_not_dual">Este vídeo não precisa de costura: usa uma lente só ou já está costurado.</string>
+    <string name="export_no_encoder">Este dispositivo não tem codificador para esta exportação.</string>
+    <string name="export_beyond_decoder">Este dispositivo declara capacidade menor do que este vídeo exige. A exportação pode falhar; o original permanece seguro.</string>
+    <string name="video_4k_unsupported_title">Reprodução em 4K indisponível</string>
+    <string name="video_4k_unsupported_desc">Este dispositivo não consegue decodificar vídeo 4K HEVC (4096x2048) por hardware.\n\n- O original está seguro no armazenamento.\n- Grave em 2560x1280 para editar neste dispositivo.\n- Processe o 4K em um PC ou dispositivo compatível.</string>
+    <string name="export_reduced">Este dispositivo exportará em %1$dx%2$d.</string>
+    <string name="export_slow">Esta exportação vai demorar mais que a duração do vídeo.</string>
+
+    <!-- Camera on its original firmware -->
+    <string name="stock_open">Ver o status da câmera</string>
+    <string name="stock_title">Câmera</string>
+    <string name="stock_steps">Na câmera, segure Menu até aparecer uma opção Connect to, aperte Menu até mostrar Connect to iOS e confirme no botão de disparo. Depois digite o código exibido na tela dela. Você só digita uma vez.</string>
+    <string name="stock_code">Código na tela da câmera</string>
+    <string name="stock_connect">Conectar</string>
+    <string name="stock_joining">Conectando…</string>
+    <string name="stock_lost">O Wi-Fi da câmera desligou. Ela pode ter se desligado sozinha: inicie novamente pelo menu dela.</string>
+    <string name="stock_lost_menu_hint">Reative o modo Wi-Fi no menu da câmera antes de tocar em Conectar novamente.</string>
+    <string name="stock_not_found">Rede da câmera não encontrada. Verifique se ela está ligada e se o código está correto.</string>
+    <string name="stock_reading">Lendo a câmera…</string>
+    <string name="stock_no_answer">A câmera não está respondendo.</string>
+    <string name="stock_battery">Bateria</string>
+    <string name="stock_charging">%1$s, carregando</string>
+    <string name="stock_card">Cartão SD</string>
+    <string name="stock_card_free">%1$.1f GB livres de %2$.1f GB</string>
+    <string name="stock_mode">Modo</string>
+    <string name="stock_auto_off">Desligamento automático</string>
+    <string name="stock_auto_off_warning">Desligamento automático em ~%1$d min. A atividade de rede não zera o tempo: aperte um botão na câmera para mantê-la ligada.</string>
+    <string name="stock_auto_off_imminent">Tempo de desligamento automático atingido. Aperte um botão na câmera se ela ainda estiver ligada.</string>
+    <string name="stock_firmware">Firmware</string>
+    <string name="stock_preview">Prévia ao vivo (teste)</string>
+    <string name="stock_preview_note">A prévia envia à câmera os comandos do próprio app dela para mostrar a imagem. Não tira foto nem grava nada.</string>
+    <string name="stock_preview_opening">Abrindo a imagem da câmera, cerca de 10 segundos…</string>
+    <string name="stock_preview_stop">Parar a prévia</string>
+    <string name="stock_preview_wait">Após uma prévia a câmera para de responder por 1 a 2 minutos e depois volta sozinha.</string>
+    <string name="stock_disconnect_note">Quando o app sai do Wi-Fi dela, a câmera desliga o Connect to iOS: inicie novamente pelo menu da câmera para reconectar.</string>
+    <string name="stock_read_only">Esta tela apenas lê. Não altera nada na câmera.</string>
+    <string name="stock_mode_ios">Connect to iOS</string>
+    <string name="stock_mode_osc">Street View (OSC)</string>
+    <string name="stock_gallery_btn">Ver fotos e vídeos da câmera</string>
+    <string name="stock_gallery_title">Cartão SD da câmera (%1$d itens)</string>
+    <string name="stock_gallery_loading">Listando arquivos da câmera via Wi-Fi…</string>
+    <string name="stock_gallery_downloading">Baixando %1$s…</string>
+    <string name="stock_gallery_downloaded">%1$s salvo em %2$s</string>
+    <string name="stock_gallery_already_saved">Baixado</string>
+    <string name="stock_gallery_close">Fechar a galeria</string>
+    <string name="stock_disconnect">Desconectar da câmera</string>
+    <string name="stock_osc_steps">Na câmera, segure Menu até aparecer uma opção Connect to, aperte Menu até mostrar Connect to Street View e confirme no botão de disparo. Depois digite o código de 8 dígitos exibido na tela dela.</string>
+    <string name="stock_osc_shoot">Tirar foto 360°</string>
+    <string name="stock_osc_shooting">Tirando e costurando na câmera (~16 s)…</string>
+    <string name="stock_osc_note">Tira uma foto 5472×2736 costurada pela câmera (SAM_XXXX.JPG) e a salva no telefone.</string>
+    <string name="stock_osc_saved">Salvo em %1$s: %2$s</string>
+    <string name="import_folder">Importar pasta</string>
+    <string name="import_listing">Procurando fotos e vídeos…</string>
+    <string name="import_failed">Não foi possível ler essa pasta. O cartão ainda está conectado?</string>
+    <string name="import_cancelled">Importação cancelada.</string>
+    <string name="share_action">Compartilhar</string>
+    <string name="export_already_360">Este vídeo já está costurado. Compartilhe para enviá-lo ao Google Fotos, YouTube ou outro app.</string>
+</resources>

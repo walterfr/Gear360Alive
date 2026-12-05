@@ -26,6 +26,7 @@ Usage:
 import argparse
 import json
 import pathlib
+import re
 import sys
 import threading
 import time
@@ -48,6 +49,11 @@ SETTLE_SECONDS = 3
 
 def is_capture_finished(parsed):
     return any(str(v).strip().lower() == "capture finished" for v in parsed.values())
+
+
+def is_ml_shutter_started(body):
+    """True when X_ControllerStatus answers with FunctionOperationStatus=Start."""
+    return bool(re.search(r"<FunctionOperationStatus\b[^>]*>\s*Start\s*</FunctionOperationStatus>", body or ""))
 
 
 def classify(parsed, first):
@@ -96,6 +102,25 @@ def new_items(known_titles, items):
     return [summary(i) for i in items if i.get("title") not in known_titles]
 
 
+def wait_for_new_files(
+    known,
+    source,
+    browse=list_media.browse_page,
+    attempts=6,
+    interval=AFTER_CAPTURE_SECONDS,
+    sleep=time.sleep,
+):
+    """Polls Browse up to `attempts` times after Start until a file outside `known` appears."""
+    items, total, status = [], 0, None
+    for _ in range(attempts):
+        sleep(interval)
+        items, total, _, status = browse_all(source, browse=browse)
+        fresh = new_items(known, items)
+        if fresh:
+            return fresh, items, total, status
+    return [], items, total, status
+
+
 def run(send, duration, download, reply):
     print(f"to http://{soap_query.HOST}:{soap_query.CONTROL_PORT}:")
     print("  SUBSCRIBE /smp_5_ (CALLBACK port 8059, TIMEOUT Second-300)")
@@ -104,6 +129,7 @@ def run(send, duration, download, reply):
     if reply:
         print(f"  on the first CaptureStartToML, ONCE: POST /smp_4_ {ML_SHUTTER_REPLY[0]} {ML_SHUTTER_REPLY[1]}")
         print(f"    {soap_query.envelope(*ML_SHUTTER_REPLY)}")
+        print(f"    if FunctionOperationStatus=Start: poll Browse up to 6x every {AFTER_CAPTURE_SECONDS}s")
     else:
         print("  no answer to CaptureStartToML: do not press the button (it can stay stuck)")
     print(f"  listen {duration}s; after each UpldateML or 'Capture Finished': wait {AFTER_CAPTURE_SECONDS}s, Browse again")
@@ -186,6 +212,23 @@ def run(send, duration, download, reply):
                     report["replies"].append(entry)
                     print(f"{ML_SHUTTER_REPLY[0]}: {answer.get('status', answer.get('error'))} in {answer.get('seconds')} s")
                     print(f"  {(answer.get('body') or '')[:700]}")
+                    if answer.get("status") == 200 and is_ml_shutter_started(answer.get("body") or ""):
+                        # Official app re-reads Browse on its own after Start without waiting for UpldateML (2026-11-14)
+                        fresh, items, total, status = wait_for_new_files(known, source)
+                        known |= {i.get("title") for i in items}
+                        capture = {
+                            "at": time.strftime("%H:%M:%S"),
+                            "trigger": "ml_shutter_start",
+                            "browse_status": status,
+                            "total": total,
+                            "new": fresh,
+                        }
+                        print(f"after Start: Browse {status}, total {total}, new {[f['title'] for f in fresh]}")
+                        if download:
+                            for f in fresh:
+                                code, size, digest = download_file.download(f["url"], send=True, out_path=None)
+                                f["download"] = {"status": code, "bytes": size, "sha256": digest}
+                        report["captures"].append(capture)
             if not captured.wait(timeout=1):
                 continue
             captured.clear()
@@ -265,6 +308,35 @@ def self_test():
 
     # An answer with an error ends the paging instead of looping
     assert browse_all("127.0.0.1", lambda start, source: {"error": "TimeoutError"})[3] == "TimeoutError"
+
+    assert is_ml_shutter_started(
+        "<u:X_ControllerStatusResponse><FunctionOperationStatus>Start</FunctionOperationStatus></u:X_ControllerStatusResponse>"
+    )
+    assert not is_ml_shutter_started("<FunctionOperationStatus>Stop</FunctionOperationStatus>")
+    assert not is_ml_shutter_started("")
+    assert not is_ml_shutter_started(None)
+
+    known_titles = set(names)
+    poll_attempts = [0]
+
+    def poll_browse(start, source):
+        if start == 0:
+            poll_attempts[0] += 1
+        current = names if poll_attempts[0] == 1 else names + ["360_0061.JPG"]
+        return didl(current[start:start + 50], len(current))
+
+    fresh, polled_items, polled_total, polled_status = wait_for_new_files(
+        known_titles, "127.0.0.1", browse=poll_browse, attempts=6, interval=1, sleep=lambda _: None
+    )
+    assert polled_total == 61 and polled_status == 200 and len(polled_items) == 61
+    assert [f["title"] for f in fresh] == ["360_0061.JPG"], fresh
+    assert poll_attempts[0] == 2, poll_attempts
+
+    empty_fresh, _, _, _ = wait_for_new_files(
+        known_titles, "127.0.0.1", browse=lambda start, source: didl(names[start:start + 50], len(names)),
+        attempts=3, interval=1, sleep=lambda _: None,
+    )
+    assert empty_fresh == []
     print("self-test ok")
 
 

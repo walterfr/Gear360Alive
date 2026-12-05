@@ -24,7 +24,7 @@ Leia esta seção primeiro. Detalhes de cada teste estão em `docs/PLANO.md`, se
 
 - Branch única: `main` (`origin`, `walterfr/Gear360Alive`), sincronizada. A antiga `m0-stock-first` foi mesclada e apagada em 2026-11-07. Não criar outra branch sem pedido do dono.
 - Commits mais recentes: `cbde087` (sessão única renovada, sem `UNSUBSCRIBE`), `79cf12e` (galeria: sessão dispensada no meio da listagem, tique de "já salvo"), `f9d6a52` (galeria no controlador, miniaturas em fila), e o commit desta atualização.
-- Testes: `./gradlew :app:testDebugUnitTest` dá 89 testes, 0 falhas, 1 ignorado (2026-11-29). Os 11 scripts de `tools/stock_probe` passam em `--self-test`. `StockSafetyTest` exige `Features.EXPERIMENTAL = false` no estado final.
+- Testes: `./gradlew :app:testDebugUnitTest` dá 89 testes, 0 falhas, 1 ignorado (2026-11-29). Os 14 scripts de `tools/stock_probe` passam em `--self-test`. `StockSafetyTest` exige `Features.EXPERIMENTAL = false` no estado final.
 - APK de teste para o tablet: troque `EXPERIMENTAL` para `true` em `ui/Features.kt` só se precisar do preview, rode `./gradlew :app:assembleDebug`, devolva a `false` e instale `app/build/outputs/apk/debug/app-debug.apk` com `adb -s <serial> install -r`. A galeria e a foto OSC não dependem de `EXPERIMENTAL`.
 
 ### Como trabalhar com o dono
@@ -78,6 +78,7 @@ Leia esta seção primeiro. Detalhes de cada teste estão em `docs/PLANO.md`, se
 - `ml_step.py` (galeria), `listen_button_events.py` (eventos do botão), `measure_keepalive.py` (desligamento automático), `download_file.py`.
 - `companion_step.py [--reply] [--download] [--duration N]`: galeria com o botão da câmera; `--reply` responde ao `CaptureStartToML` como o app oficial. Recusa fora do modo Photo e bipa quando é hora de apertar.
 - `renew_step.py`: renovação da assinatura e expiração.
+- `preview_after_ml_step.py [--after-ml] [--stream high|bc_high] [--seconds N]`: preview na mesma sessão (opcionalmente após `changeToML` + `Browse`), medição de vazão por segundo (`first_15s_avg_kbps` vs `after_15s_avg_kbps`), com renovação e sem `UNSUBSCRIBE`.
 - `net_monitor.py [--minutes N]`: só leitura; a cada 2 s registra rede visível, PC conectado, ping, porta 7676 e `/smp_2_`, para separar os tipos de queda.
 
 ### No app

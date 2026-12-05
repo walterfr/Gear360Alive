@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -50,5 +51,40 @@ class StockCameraControllerTest {
         state = state.copy(wifi = WifiLayerState.Lost(lostTime), lastDropReason = "Wi-Fi lost")
         assertEquals(lostTime, (state.wifi as WifiLayerState.Lost).atMillis)
         assertEquals("Wi-Fi lost", state.lastDropReason)
+    }
+
+    @Test
+    fun parseAutoPowerOffMinutesCases() {
+        assertEquals(15, StockCameraController.parseAutoPowerOffMinutes("15min"))
+        assertEquals(15, StockCameraController.parseAutoPowerOffMinutes("15 Min"))
+        assertEquals(5, StockCameraController.parseAutoPowerOffMinutes("5min"))
+        assertEquals(3, StockCameraController.parseAutoPowerOffMinutes("3min"))
+        assertEquals(1, StockCameraController.parseAutoPowerOffMinutes("1min"))
+        assertNull(StockCameraController.parseAutoPowerOffMinutes("Off"))
+        assertNull(StockCameraController.parseAutoPowerOffMinutes("None"))
+        assertNull(StockCameraController.parseAutoPowerOffMinutes(null))
+        assertNull(StockCameraController.parseAutoPowerOffMinutes(""))
+        assertNull(StockCameraController.parseAutoPowerOffMinutes("0min"))
+        assertNull(StockCameraController.parseAutoPowerOffMinutes("invalid"))
+    }
+
+    @Test
+    fun autoPowerOffMinutesRemainingCases() {
+        val connectedAt = 1_000_000L
+        assertEquals(15, StockCameraController.autoPowerOffMinutesRemaining(connectedAt, "15min", connectedAt))
+        assertEquals(
+            2,
+            StockCameraController.autoPowerOffMinutesRemaining(connectedAt, "15min", connectedAt + 13 * 60_000L)
+        )
+        assertEquals(
+            0,
+            StockCameraController.autoPowerOffMinutesRemaining(connectedAt, "15min", connectedAt + 16 * 60_000L)
+        )
+        assertEquals(
+            0,
+            StockCameraController.autoPowerOffMinutesRemaining(connectedAt, "15min", connectedAt + 15 * 60_000L + 1_000L)
+        )
+        assertNull(StockCameraController.autoPowerOffMinutesRemaining(connectedAt, "Off", connectedAt))
+        assertNull(StockCameraController.autoPowerOffMinutesRemaining(null, "15min", connectedAt))
     }
 }

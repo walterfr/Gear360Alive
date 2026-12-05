@@ -312,6 +312,7 @@
     <string name="stock_connect">Connetti</string>
     <string name="stock_joining">Connessione…</string>
     <string name="stock_lost">Il Wi-Fi della fotocamera si è spento. Potrebbe essersi spenta da sola: riavvialo dal suo menu.</string>
+    <string name="stock_lost_menu_hint">Riattiva la modalità Wi-Fi dal menu della fotocamera prima di toccare di nuovo Connetti.</string>
     <string name="stock_not_found">Rete della fotocamera non trovata. Controlla che sia attiva e che il codice sia giusto.</string>
     <string name="stock_reading">Lettura della fotocamera…</string>
     <string name="stock_no_answer">La fotocamera non risponde.</string>
@@ -321,6 +322,8 @@
     <string name="stock_card_free">%1$.1f GB liberi su %2$.1f GB</string>
     <string name="stock_mode">Modalità</string>
     <string name="stock_auto_off">Spegnimento automatico</string>
+    <string name="stock_auto_off_warning">Spegnimento automatico tra ~%1$d min. L\'attività di rete non lo azzera: premi un tasto sulla fotocamera per tenerla accesa.</string>
+    <string name="stock_auto_off_imminent">Tempo di spegnimento automatico raggiunto. Premi un tasto sulla fotocamera se è ancora accesa.</string>
     <string name="stock_firmware">Firmware</string>
     <string name="stock_preview">Anteprima dal vivo (prova)</string>
     <string name="stock_preview_note">L\'anteprima invia alla fotocamera i comandi della sua app per mostrare l\'immagine. Non scatta e non registra.</string>
@@ -340,6 +343,7 @@
     <string name="import_folder">Importa cartella</string>
     <string name="import_listing">Ricerca di foto e video…</string>
     <string name="import_failed">Impossibile leggere la cartella. La scheda è ancora collegata?</string>
+    <string name="import_cancelled">Importazione annullata.</string>
     <string name="share_action">Condividi</string>
     <string name="export_already_360">Questo video è già unito. Condividilo per inviarlo a Google Foto, YouTube o un\'altra app.</string>
 </resources>
