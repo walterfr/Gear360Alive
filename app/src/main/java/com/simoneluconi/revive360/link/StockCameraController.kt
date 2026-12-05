@@ -14,6 +14,7 @@ import com.simoneluconi.revive360.protocol.StockClient
 import com.simoneluconi.revive360.protocol.StockMediaItem
 import com.simoneluconi.revive360.protocol.StockStatus
 import com.simoneluconi.revive360.settings.AppSettings
+import com.simoneluconi.revive360.ui.Features
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -112,6 +113,8 @@ class StockCameraController(
     /** One request to the camera's media server at a time: thumbnails, downloads and the session's end. */
     private val mediaLane = Mutex()
     private val thumbnails = ConcurrentHashMap<String, ByteArray>()
+    /** The titles of the camera's last listing: a file outside them is new. */
+    @Volatile private var listedTitles: Set<String> = emptySet()
 
     var stockClient: StockClient? = null
         private set
@@ -142,7 +145,8 @@ class StockCameraController(
     private fun openCameraSession(client: StockClient) {
         scope.launch {
             try {
-                val session = withContext(Dispatchers.IO) { client.openSession() }
+                lateinit var session: StockClient.Session
+                session = withContext(Dispatchers.IO) { client.openSession { onCaptureRequest(client, session) } }
                 if (stockClient !== client) {
                     // The link changed meanwhile: not kept, and not UNSUBSCRIBEd either
                     session.close()
@@ -371,6 +375,7 @@ class StockCameraController(
                     runCatching { PhoneMedia.list(appContext).map { PhoneItem.savedKey(it.name) }.toSet() }
                         .getOrDefault(emptySet())
                 }
+                listedTitles = items.map { it.title }.toSet()
                 _state.update { it.copy(media = items, mediaLoading = false, saved = saved) }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -402,33 +407,74 @@ class StockCameraController(
         val client = stockClient ?: return
         val current = _state.value
         if (current.media == null || current.downloading != null || PhoneItem.savedKey(item.title) in current.saved) return
+        scope.launch { saveToPhone(client, item) }
+    }
+
+    /** Downloads [item] into the phone's gallery folder, reporting progress and errors in the state. */
+    private suspend fun saveToPhone(client: StockClient, item: StockMediaItem) {
         _state.update { it.copy(downloading = item.title, mediaError = null, lastDownloaded = null) }
-        scope.launch {
-            // Not the file's own name: that text comes from the camera
-            val tmp = File(appContext.cacheDir, "stock_dl_${System.nanoTime()}")
-            try {
-                mediaLane.withLock {
-                    withContext(Dispatchers.IO) {
-                        client.download(item.mediaUrl, tmp)
-                        MediaSaver.publish(
-                            appContext,
-                            item.title,
-                            item.kind,
-                            if (item.kind == FileKind.VIDEO) "video/mp4" else "image/jpeg",
-                            System.currentTimeMillis() / 1000L,
-                            tmp,
-                        )
-                    }
+        // Not the file's own name: that text comes from the camera
+        val tmp = File(appContext.cacheDir, "stock_dl_${System.nanoTime()}")
+        try {
+            mediaLane.withLock {
+                withContext(Dispatchers.IO) {
+                    client.download(item.mediaUrl, tmp)
+                    MediaSaver.publish(
+                        appContext,
+                        item.title,
+                        item.kind,
+                        if (item.kind == FileKind.VIDEO) "video/mp4" else "image/jpeg",
+                        System.currentTimeMillis() / 1000L,
+                        tmp,
+                    )
                 }
-                EventLog.log("Stock gallery: saved ${item.title}")
-                _state.update { it.copy(lastDownloaded = item.title, saved = it.saved + PhoneItem.savedKey(item.title)) }
+            }
+            EventLog.log("Stock gallery: saved ${item.title}")
+            _state.update { it.copy(lastDownloaded = item.title, saved = it.saved + PhoneItem.savedKey(item.title)) }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            EventLog.log("Stock gallery: ${item.title} failed: ${e.message}")
+            _state.update { it.copy(mediaError = e.message ?: e.javaClass.simpleName) }
+        } finally {
+            tmp.delete()
+            _state.update { it.copy(downloading = null) }
+        }
+    }
+
+    /**
+     * Companion mode, behind [Features.EXPERIMENTAL]: the camera's button pressed while it is in Media
+     * List mode. Answered once, as the official app; once the camera has taken the photo, the gallery
+     * is entered again (changeToML) and each new file is saved to the phone. Tested from the PC on
+     * 2026-12-05 (docs/PLANO.md, section 13); not yet in the app.
+     */
+    private fun onCaptureRequest(client: StockClient, session: StockClient.Session) {
+        if (!Features.EXPERIMENTAL) {
+            EventLog.log("Stock companion: camera button not answered (EXPERIMENTAL off)")
+            return
+        }
+        scope.launch {
+            try {
+                // ponytail: waits behind a download in progress; the camera's patience for the answer is unknown
+                val started = mediaLane.withLock { withContext(Dispatchers.IO) { client.answerShutter(session) } }
+                EventLog.log("Stock companion: button answered, started=$started")
+                if (!started) return@launch
+                delay(COMPANION_SETTLE_MS)
+                if (cameraSession !== session || stockClient !== client) return@launch
+                val items = mediaLane.withLock { withContext(Dispatchers.IO) { client.browseMedia(session) } }
+                val fresh = items.filter { it.title !in listedTitles }
+                listedTitles = items.map { it.title }.toSet()
+                if (_state.value.media != null) _state.update { it.copy(media = items) }
+                EventLog.log("Stock companion: new files ${fresh.map { it.title }}")
+                if (fresh.isEmpty()) {
+                    _state.update { it.copy(mediaError = "the camera's new photo is not listed yet: open the gallery again") }
+                }
+                for (item in fresh) {
+                    if (PhoneItem.savedKey(item.title) !in _state.value.saved) saveToPhone(client, item)
+                }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                EventLog.log("Stock gallery: ${item.title} failed: ${e.message}")
+                EventLog.log("Stock companion failed: ${e.message}")
                 _state.update { it.copy(mediaError = e.message ?: e.javaClass.simpleName) }
-            } finally {
-                tmp.delete()
-                _state.update { it.copy(downloading = null) }
             }
         }
     }
@@ -549,6 +595,8 @@ class StockCameraController(
 
     companion object {
         private const val BACKGROUND_RELEASE_MS = 5 * 60_000L
+        /** After Start, before entering the gallery again: the photo is written meanwhile (8 s, as tested) */
+        private const val COMPANION_SETTLE_MS = 8_000L
         const val AUTO_OFF_WARN_MINUTES = 3
         private val AUTO_OFF_REGEX = Regex("""^\s*(\d+)\s*(?:min(?:ute)?s?)?\s*$""", RegexOption.IGNORE_CASE)
 

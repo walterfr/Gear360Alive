@@ -8,6 +8,8 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URL
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +26,8 @@ class StockClientTest {
     private var giveSid = true
     private var infoStatus = 200
     private var notifyAnswer: String? = null
+    private var callback: String? = null
+    private var shutterStatus = "Start"
     private val live = "TTTS".toByteArray() + ByteArray(5000) { it.toByte() }
 
     /** A camera on port [StockClient]'s client is redirected to, answering [firstDescriptions] before 200. */
@@ -42,18 +46,15 @@ class StockClientTest {
                     (if (exchange.requestHeaders.getFirst("NT") == null) "" else " NT")
                 // A new subscription gets the first NOTIFY; a renewal (SID only) does not
                 if (callbackHeader != null) {
-                    val callback = callbackHeader.trim('<', '>').removePrefix("http://")
-                    val (address, path) = callback.split("/", limit = 2)
-                    Socket(address.substringBefore(':'), address.substringAfter(':').toInt()).use { s ->
-                        s.getOutputStream().write("NOTIFY /$path HTTP/1.1\r\nContent-Length: 3\r\n\r\nabc".toByteArray())
-                        notifyAnswer = s.getInputStream().bufferedReader().readLine()
-                    }
+                    callback = callbackHeader.trim('<', '>').removePrefix("http://")
+                    notifyAnswer = notify("abc")
                 }
                 if (giveSid) exchange.responseHeaders.set("SID", "uuid:fake")
             }
             val body = when {
                 soap == "X_GetSettingInformation" -> resource("settings.xml")
                 soap == "X_GetStorage" -> resource("storage.xml")
+                soap == "X_ControllerStatus" -> "<FunctionOperationStatus>$shutterStatus</FunctionOperationStatus><DialModeValue>ML</DialModeValue>"
                 soap == "GetInfomation" -> "<QualityHighUrl>http://x:7679/livestream_high.avi</QualityHighUrl>"
                 soap == "Browse" -> "<Result>&lt;DIDL-Lite&gt;&lt;item id=\"1\"&gt;&lt;dc:title&gt;SAM_0001.jpg&lt;/dc:title&gt;" +
                     "&lt;res size=\"5\"&gt;http://127.0.0.1:7679/smp01.jpg&lt;/res&gt;&lt;/item&gt;&lt;/DIDL-Lite&gt;</Result>"
@@ -83,6 +84,14 @@ class StockClientTest {
         )
     }
 
+    /** Sends a NOTIFY with [body] to the session's callback, as the camera does; the first answer line. */
+    private fun notify(body: String): String? {
+        val (address, path) = callback!!.split("/", limit = 2)
+        return Socket(address.substringBefore(':'), address.substringAfter(':').toInt()).use { s ->
+            s.getOutputStream().write("NOTIFY /$path HTTP/1.1\r\nContent-Length: ${body.length}\r\n\r\n$body".toByteArray())
+            s.getInputStream().bufferedReader().readLine()
+        }
+    }
 
     @After
     fun stop() {
@@ -126,7 +135,7 @@ class StockClientTest {
     fun theAllowedActionsAreOnlyQueries() {
         assertEquals(setOf("X_GetSettingInformation", "X_GetStorage"), StockQuery.entries.map { it.name }.toSet())
         assertEquals(
-            setOf("SetOperationState", "GetInfomation", "Browse"),
+            setOf("SetOperationState", "GetInfomation", "Browse", "X_ControllerStatus"),
             StockSessionAction.entries.map { it.wire }.toSet(),
         )
     }
@@ -194,6 +203,52 @@ class StockClientTest {
         }
         session.close()
         assertTrue(requests.none { it.startsWith("UNSUBSCRIBE") })
+    }
+
+    @Test
+    fun theCameraButtonIsAnsweredOncePerGalleryEntryAndStartEntersItAgain() {
+        val camera = client()
+        val asked = CountDownLatch(1)
+        val session = camera.openSession { asked.countDown() }
+        // Outside Media List mode nothing is sent
+        assertFalse(camera.answerShutter(session))
+        camera.browseMedia(session)
+        val press = "<e:propertyset><e:property><OperationState>CaptureStartToML</OperationState></e:property></e:propertyset>"
+        assertEquals("HTTP/1.1 200 OK", notify(press))
+        assertTrue(asked.await(2, TimeUnit.SECONDS))
+        assertTrue(camera.answerShutter(session))
+        // Start ends the entry: the next listing sends changeToML again (2026-12-05)
+        camera.browseMedia(session)
+        assertEquals(
+            listOf(
+                "POST /smp_4_ SetOperationState", "POST /smp_4_ Browse", "POST /smp_4_ X_ControllerStatus",
+                "POST /smp_4_ SetOperationState", "POST /smp_4_ Browse",
+            ),
+            requests.drop(2),
+        )
+        assertTrue(
+            bodies[4].contains(
+                "<StatusValue>Idle</StatusValue><StreamingOperationValue>Stop</StreamingOperationValue><ChangeStatusValue>NA</ChangeStatusValue>"
+            )
+        )
+        // Without Start the entry stays, and the button is never answered twice in it
+        shutterStatus = "NA"
+        assertFalse(camera.answerShutter(session))
+        assertFalse(camera.answerShutter(session))
+        camera.browseMedia(session)
+        assertEquals(2, requests.count { it.endsWith("X_ControllerStatus") })
+        assertEquals("POST /smp_4_ Browse", requests.last())
+        session.close()
+        assertTrue(requests.none { it.startsWith("UNSUBSCRIBE") })
+    }
+
+    @Test
+    fun onlyTheButtonEventCountsAsACaptureRequest() {
+        assertTrue(StockClient.isCaptureRequest("<OperationState>CaptureStartToML</OperationState>"))
+        assertFalse(StockClient.isCaptureRequest("<OperationState>TransitionToML</OperationState>"))
+        assertFalse(StockClient.isCaptureRequest("<RVF_DEVICE_STATUS>Capture Finished</RVF_DEVICE_STATUS>"))
+        assertTrue(StockClient.isShutterStarted("<FunctionOperationStatus>Start</FunctionOperationStatus>"))
+        assertFalse(StockClient.isShutterStarted("<FunctionOperationStatus>NA</FunctionOperationStatus>"))
     }
 
     @Test

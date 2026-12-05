@@ -1,5 +1,6 @@
 package com.simoneluconi.revive360.protocol
 
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -45,6 +46,14 @@ enum class StockSessionAction(val wire: String, val arguments: String) {
         "<ObjectID>8</ObjectID><BrowseFlag>BrowseDirectChildren</BrowseFlag>" +
             "<Filter>*</Filter><StartingIndex>0</StartingIndex><RequestedCount>100</RequestedCount><SortCriteria></SortCriteria>",
     ),
+    /**
+     * The official app's "ML Shutter" answer to the camera's CaptureStartToML (its button pressed in
+     * Media List mode): Start lets the camera take the photo (tested 2026-11-14 and 2026-12-05).
+     */
+    MlShutterReply(
+        "X_ControllerStatus",
+        "<StatusValue>Idle</StatusValue><StreamingOperationValue>Stop</StreamingOperationValue><ChangeStatusValue>NA</ChangeStatusValue>",
+    ),
 }
 
 data class StockStatus(
@@ -84,6 +93,8 @@ class StockClient(
     inner class Session internal constructor(private val listener: ServerSocket, val sid: String) : AutoCloseable {
         /** The last mode set in this session, so a mode is not set twice: that was never tested. */
         @Volatile internal var cameraMode: StockSessionAction? = null
+        /** The camera's button was answered in this Media List entry: never twice, as the official app. */
+        @Volatile internal var shutterAnswered = false
 
         /** UPnP renewal: SUBSCRIBE with the SID and a new TIMEOUT, no CALLBACK or NT (tested, 2026-11-14). */
         fun renew() {
@@ -101,11 +112,14 @@ class StockClient(
         }
     }
 
-    /** Subscribes to the camera's events. Nothing else: no mode is set. */
-    fun openSession(): Session {
+    /**
+     * Subscribes to the camera's events. Nothing else: no mode is set. [onCaptureRequest] runs on the
+     * events thread when the camera asks to capture (CaptureStartToML), after the NOTIFY is answered.
+     */
+    fun openSession(onCaptureRequest: () -> Unit = {}): Session {
         wake()
         val listener = ServerSocket(callbackPort)
-        thread(name = "stock-events", isDaemon = true) { answerEvents(listener) }
+        thread(name = "stock-events", isDaemon = true) { answerEvents(listener, onCaptureRequest) }
         return try {
             Session(listener, subscribe(listener.localPort))
         } catch (e: Exception) {
@@ -119,6 +133,7 @@ class StockClient(
         if (session.cameraMode == mode) return
         post(mode.wire, mode.arguments)
         session.cameraMode = mode
+        session.shutterAnswered = false
         Thread.sleep(settleMs)
     }
 
@@ -130,6 +145,21 @@ class StockClient(
         ensureMode(session, StockSessionAction.ChangeToML)
         val action = StockSessionAction.BrowseAllMedia
         return parseBrowseItems(post(action.wire, action.arguments))
+    }
+
+    /**
+     * Answers the camera's button in Media List mode, once per entry, as the official app does; true
+     * when the camera starts the capture. Start ends the entry: the next [browseMedia] sends changeToML
+     * again, and only then does the new file show up (2026-12-05). Without an answer the camera's button
+     * can stay stuck (2026-11-12).
+     */
+    fun answerShutter(session: Session): Boolean {
+        if (session.cameraMode != StockSessionAction.ChangeToML || session.shutterAnswered) return false
+        session.shutterAnswered = true
+        val action = StockSessionAction.MlShutterReply
+        val started = isShutterStarted(post(action.wire, action.arguments))
+        if (started) session.cameraMode = null
+        return started
     }
 
     /**
@@ -258,8 +288,8 @@ class StockClient(
         readHead(socket.getInputStream())
     }
 
-    /** Answers the camera's NOTIFY with 200; their content is not used yet. */
-    private fun answerEvents(listener: ServerSocket) {
+    /** Answers the camera's NOTIFY with 200, then tells [onCaptureRequest] when one is CaptureStartToML. */
+    private fun answerEvents(listener: ServerSocket, onCaptureRequest: () -> Unit) {
         while (!listener.isClosed) {
             val socket = try {
                 listener.accept()
@@ -272,13 +302,16 @@ class StockClient(
                     val input = it.getInputStream()
                     val head = readHead(input)
                     var left = Regex("(?im)^Content-Length:\\s*(\\d+)").find(head)?.groupValues?.get(1)?.toInt() ?: 0
+                    val body = ByteArrayOutputStream()
                     val buffer = ByteArray(4096)
                     while (left > 0) {
                         val n = input.read(buffer, 0, minOf(left, buffer.size))
                         if (n < 0) break
+                        if (body.size() < EVENT_BODY_MAX) body.write(buffer, 0, n)
                         left -= n
                     }
                     it.getOutputStream().write(EVENT_ANSWER.toByteArray(Charsets.US_ASCII))
+                    if (isCaptureRequest(body.toString(Charsets.UTF_8.name()))) onCaptureRequest()
                 }
             }
         }
@@ -333,6 +366,7 @@ class StockClient(
         private const val LIVE_USER_AGENT = "Android Linux"
         private const val LIVE_READ_TIMEOUT_MS = 15_000
         private const val HEAD_MAX = 16 * 1024
+        private const val EVENT_BODY_MAX = 64 * 1024
 
         fun envelope(action: StockQuery): String = envelope(action.name, "")
 
@@ -353,6 +387,13 @@ class StockClient(
             }
             return out.toString()
         }
+
+        /** A NOTIFY saying the camera's button was pressed in Media List mode */
+        fun isCaptureRequest(notify: String): Boolean =
+            Regex("<OperationState>\\s*CaptureStartToML\\s*</OperationState>").containsMatchIn(notify)
+
+        fun isShutterStarted(answer: String): Boolean =
+            Regex("<FunctionOperationStatus>\\s*Start\\s*</FunctionOperationStatus>").containsMatchIn(answer)
 
         private fun tag(xml: String, name: String): String? =
             Regex("<$name>(.*?)</$name>", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1)?.trim()

@@ -14,6 +14,9 @@ Sequence, each step once:
    - After OperationState=UpldateML or "Capture Finished" (never from the first NOTIFY, which only
      carries the camera's old state), wait a few seconds and Browse again; report the new files.
    With --download, read each new file once over port 7679 and keep only its size and SHA-256.
+   With --rearm-ml, after Start wait REARM_SECONDS and send changeToML ONCE more in the same session
+   before polling Browse, as the official app does when the user goes back to its Gear 360 tab: the
+   Browse of the same ML entry does not list the new file (2026-12-05).
 3. Stop listening, with no UNSUBSCRIBE (it turns the camera's Wi-Fi off); check the camera answers.
 
 This script sends no Shot, no StartRecord and no setting: the capture is the owner's, on the camera.
@@ -45,6 +48,7 @@ ML_SHUTTER_REPLY = ("X_ControllerStatus", {"StatusValue": "Idle", "StreamingOper
 LISTEN_SECONDS = 120
 AFTER_CAPTURE_SECONDS = 3
 SETTLE_SECONDS = 3
+REARM_SECONDS = 8
 
 
 def is_capture_finished(parsed):
@@ -121,7 +125,7 @@ def wait_for_new_files(
     return [], items, total, status
 
 
-def run(send, duration, download, reply):
+def run(send, duration, download, reply, rearm_ml=False):
     print(f"to http://{soap_query.HOST}:{soap_query.CONTROL_PORT}:")
     print("  SUBSCRIBE /smp_5_ (CALLBACK port 8059, TIMEOUT Second-300)")
     print(f"  after 2s: SetOperationState {CHANGE_TO_ML[1]}")
@@ -129,6 +133,8 @@ def run(send, duration, download, reply):
     if reply:
         print(f"  on the first CaptureStartToML, ONCE: POST /smp_4_ {ML_SHUTTER_REPLY[0]} {ML_SHUTTER_REPLY[1]}")
         print(f"    {soap_query.envelope(*ML_SHUTTER_REPLY)}")
+        if rearm_ml:
+            print(f"    if FunctionOperationStatus=Start: after {REARM_SECONDS}s, ONCE: SetOperationState {CHANGE_TO_ML[1]} (second in this session)")
         print(f"    if FunctionOperationStatus=Start: poll Browse up to 6x every {AFTER_CAPTURE_SECONDS}s")
     else:
         print("  no answer to CaptureStartToML: do not press the button (it can stay stuck)")
@@ -213,6 +219,15 @@ def run(send, duration, download, reply):
                     print(f"{ML_SHUTTER_REPLY[0]}: {answer.get('status', answer.get('error'))} in {answer.get('seconds')} s")
                     print(f"  {(answer.get('body') or '')[:700]}")
                     if answer.get("status") == 200 and is_ml_shutter_started(answer.get("body") or ""):
+                        if rearm_ml:
+                            # Once, never retried: a changeToML without answer is the hang pattern of 2026-11-12
+                            time.sleep(REARM_SECONDS)
+                            again = session_step.post_action(source, *CHANGE_TO_ML)
+                            report["changeToML_again"] = {"at": time.strftime("%H:%M:%S"), **{k: again.get(k) for k in ("status", "error", "seconds")}}
+                            print(f"changeToML again: {report['changeToML_again']}")
+                            if again.get("status") != 200:
+                                break
+                            time.sleep(SETTLE_SECONDS)
                         # Official app re-reads Browse on its own after Start without waiting for UpldateML (2026-11-14)
                         fresh, items, total, status = wait_for_new_files(known, source)
                         known |= {i.get("title") for i in items}
@@ -345,10 +360,13 @@ if __name__ == "__main__":
     parser.add_argument("--send", action="store_true")
     parser.add_argument("--download", action="store_true", help="read each new file once, keep only its hash")
     parser.add_argument("--reply", action="store_true", help="answer the first CaptureStartToML as the official app")
+    parser.add_argument("--rearm-ml", action="store_true", help="after Start, send changeToML once more before Browse")
     parser.add_argument("--duration", type=int, default=LISTEN_SECONDS)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         self_test()
         sys.exit(0)
-    sys.exit(run(args.send, args.duration, args.download, args.reply))
+    if args.rearm_ml and not args.reply:
+        parser.error("--rearm-ml needs --reply")
+    sys.exit(run(args.send, args.duration, args.download, args.reply, args.rearm_ml))

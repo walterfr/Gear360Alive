@@ -329,6 +329,9 @@ fun StockCameraScreen() {
                             size = 14.sp,
                             weight = FontWeight.Bold
                         )
+                        if (Features.EXPERIMENTAL) {
+                            Label(stringResource(R.string.stock_companion_hint), size = 12.sp, color = colors.text2)
+                        }
                         Spacer(Modifier.height(8.dp))
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             // ponytail: one Browse page (100 files); page with StartingIndex when a card holds more

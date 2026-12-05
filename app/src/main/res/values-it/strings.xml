@@ -339,6 +339,7 @@
     <string name="stock_gallery_downloaded">Salvato %1$s in %2$s</string>
     <string name="stock_gallery_already_saved">Scaricato</string>
     <string name="stock_gallery_close">Chiudi la galleria</string>
+    <string name="stock_companion_hint">Modalità compagno: con la galleria aperta e la fotocamera in modalità Foto, premi una volta il pulsante della fotocamera; la foto viene salvata su questo dispositivo.</string>
     <string name="stock_disconnect">Disconnetti dalla fotocamera</string>
     <string name="import_folder">Importa cartella</string>
     <string name="import_listing">Ricerca di foto e video…</string>
