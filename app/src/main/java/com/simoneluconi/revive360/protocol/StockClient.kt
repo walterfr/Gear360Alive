@@ -150,8 +150,9 @@ class StockClient(
     /**
      * Answers the camera's button in Media List mode, once per entry, as the official app does; true
      * when the camera starts the capture. Start ends the entry: the next [browseMedia] sends changeToML
-     * again, and only then does the new file show up (2026-12-05). Without an answer the camera's button
-     * can stay stuck (2026-11-12).
+     * again, and only then does the new file show up (2026-12-05). Read the [status] before that
+     * changeToML, or the camera takes the next photo without asking. Without an answer the camera's
+     * button can stay stuck (2026-11-12).
      */
     fun answerShutter(session: Session): Boolean {
         if (session.cameraMode != StockSessionAction.ChangeToML || session.shutterAnswered) return false

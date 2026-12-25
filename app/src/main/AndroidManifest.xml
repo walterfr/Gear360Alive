@@ -21,10 +21,9 @@
     <uses-permission
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
-    <!-- Android 10-12: Wi-Fi scans need location -->
-    <uses-permission
-        android:name="android.permission.ACCESS_FINE_LOCATION"
-        android:maxSdkVersion="32" />
+    <!-- Android 10-12: Wi-Fi scans need location. Every version: the stock camera's SSID and BSSID,
+         so the next connection goes straight to it -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- The camera's Bluetooth LE control service: finding it, then talking to it -->
     <uses-feature
         android:name="android.hardware.bluetooth_le"

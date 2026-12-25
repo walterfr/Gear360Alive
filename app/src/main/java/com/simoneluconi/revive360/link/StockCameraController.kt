@@ -204,6 +204,8 @@ class StockCameraController(
         } else {
             settings.stockPassphrase.orEmpty()
         }
+        val activeSsid = settings.stockSsid(currentMode.name)
+        val activeBssid = settings.stockBssid(currentMode.name)
 
         disconnectInternal(keepMode = true)
         _state.update {
@@ -214,7 +216,7 @@ class StockCameraController(
             )
         }
 
-        network.requestStock(activeCode, object : CameraNetwork.Listener {
+        network.requestStock(activeCode, activeSsid, activeBssid, object : CameraNetwork.Listener {
             override fun onAvailable(network: Network, host: String) {
                 activeNetwork = network
                 _state.update {
@@ -229,8 +231,14 @@ class StockCameraController(
                 detectAndApplyCameraMode(network, host)
             }
 
-            override fun onSsid(ssid: String) {
-                val detectedMode = if (ssid.endsWith(".OSC", ignoreCase = true)) StockMode.OSC else StockMode.IOS
+            override fun onSsid(ssid: String, bssid: String?) {
+                val detectedMode = if (ssid.endsWith(OSC_SUFFIX, ignoreCase = true)) StockMode.OSC else StockMode.IOS
+                if (ssid.startsWith(StockClient.SSID_PREFIX) &&
+                    (settings.stockSsid(detectedMode.name) != ssid || settings.stockBssid(detectedMode.name) != bssid)
+                ) {
+                    settings.setStockNetwork(detectedMode.name, ssid, bssid)
+                    EventLog.log("StockCameraController: saved the $detectedMode network (BSSID ${if (bssid != null) "known" else "hidden"})")
+                }
                 if (_state.value.mode != detectedMode) {
                     EventLog.log("StockCameraController: detected $detectedMode from SSID $ssid")
                     setMode(detectedMode)
@@ -415,10 +423,17 @@ class StockCameraController(
         _state.update { it.copy(downloading = item.title, mediaError = null, lastDownloaded = null) }
         // Not the file's own name: that text comes from the camera
         val tmp = File(appContext.cacheDir, "stock_dl_${System.nanoTime()}")
+        var downloadedBytes = 0L
+        var downloadMs = 0L
+        var publishMs = 0L
         try {
             mediaLane.withLock {
                 withContext(Dispatchers.IO) {
+                    val downloadStarted = System.nanoTime()
                     client.download(item.mediaUrl, tmp)
+                    downloadMs = (System.nanoTime() - downloadStarted) / 1_000_000L
+                    downloadedBytes = tmp.length()
+                    val publishStarted = System.nanoTime()
                     MediaSaver.publish(
                         appContext,
                         item.title,
@@ -427,9 +442,10 @@ class StockCameraController(
                         System.currentTimeMillis() / 1000L,
                         tmp,
                     )
+                    publishMs = (System.nanoTime() - publishStarted) / 1_000_000L
                 }
             }
-            EventLog.log("Stock gallery: saved ${item.title}")
+            EventLog.log("Stock gallery: saved ${item.title} bytes=$downloadedBytes download=${downloadMs}ms publish=${publishMs}ms")
             _state.update { it.copy(lastDownloaded = item.title, saved = it.saved + PhoneItem.savedKey(item.title)) }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -445,7 +461,7 @@ class StockCameraController(
      * Companion mode, behind [Features.EXPERIMENTAL]: the camera's button pressed while it is in Media
      * List mode. Answered once, as the official app; once the camera has taken the photo, the gallery
      * is entered again (changeToML) and each new file is saved to the phone. Tested from the PC on
-     * 2026-12-05 (docs/PLANO.md, section 13); not yet in the app.
+     * 2026-12-05 and on the tablet on 2026-12-08 (two photos; docs/PLANO.md, section 13).
      */
     private fun onCaptureRequest(client: StockClient, session: StockClient.Session) {
         if (!Features.EXPERIMENTAL) {
@@ -460,7 +476,15 @@ class StockCameraController(
                 if (!started) return@launch
                 delay(COMPANION_SETTLE_MS)
                 if (cameraSession !== session || stockClient !== client) return@launch
-                val items = mediaLane.withLock { withContext(Dispatchers.IO) { client.browseMedia(session) } }
+                val items = mediaLane.withLock {
+                    withContext(Dispatchers.IO) {
+                        // Reading the status before the new Media List entry is what arms the camera's button
+                        // again: without it, the next photo is taken with no event (2026-12-05, ten in a row with it)
+                        client.status()
+                        Thread.sleep(COMPANION_STATUS_SETTLE_MS)
+                        client.browseMedia(session)
+                    }
+                }
                 val fresh = items.filter { it.title !in listedTitles }
                 listedTitles = items.map { it.title }.toSet()
                 if (_state.value.media != null) _state.update { it.copy(media = items) }
@@ -597,6 +621,9 @@ class StockCameraController(
         private const val BACKGROUND_RELEASE_MS = 5 * 60_000L
         /** After Start, before entering the gallery again: the photo is written meanwhile (8 s, as tested) */
         private const val COMPANION_SETTLE_MS = 8_000L
+        /** Between the status and changeToML, as tested */
+        private const val COMPANION_STATUS_SETTLE_MS = 2_000L
+        private const val OSC_SUFFIX = ".OSC"
         const val AUTO_OFF_WARN_MINUTES = 3
         private val AUTO_OFF_REGEX = Regex("""^\s*(\d+)\s*(?:min(?:ute)?s?)?\s*$""", RegexOption.IGNORE_CASE)
 

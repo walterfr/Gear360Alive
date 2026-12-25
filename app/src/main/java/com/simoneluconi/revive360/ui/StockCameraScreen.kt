@@ -9,17 +9,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -333,48 +338,50 @@ fun StockCameraScreen() {
                             Label(stringResource(R.string.stock_companion_hint), size = 12.sp, color = colors.text2)
                         }
                         Spacer(Modifier.height(8.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            // ponytail: one Browse page (100 files); page with StartingIndex when a card holds more
-                            currentItems.forEach { item ->
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(160.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
+                            contentPadding = PaddingValues(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            gridItems(currentItems, key = { it.title }) { item ->
                                 // Already on the phone: marked, and not saved a second time
                                 val isDownloaded = PhoneItem.savedKey(item.title) in state.saved
                                 val isCurDownloading = downloadingName == item.title
-                                Row(
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable(enabled = downloadingName == null && !isDownloaded) { controller.download(item) }
-                                        .padding(vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .padding(6.dp),
                                 ) {
-                                    StockMediaThumbnail(controller, item, saved = isDownloaded)
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            if (isDownloaded) Icon(AppIcons.Check, color = colors.good, size = 16.dp)
-                                            Label(
-                                                if (isCurDownloading) stringResource(R.string.stock_gallery_downloading, item.title) else item.title,
-                                                size = 14.sp,
-                                                color = when {
-                                                    isCurDownloading -> colors.accent
-                                                    isDownloaded -> colors.good
-                                                    else -> colors.text
-                                                },
-                                                weight = if (isDownloaded) FontWeight.Bold else FontWeight.SemiBold,
-                                            )
-                                        }
-                                        Label(
-                                            listOfNotNull(
-                                                item.sizeBytes.takeIf { it > 0 }?.let { "${it / (1024 * 1024)} MB" },
-                                                if (isDownloaded) stringResource(R.string.stock_gallery_already_saved) else null,
-                                            ).joinToString(" · "),
-                                            size = 12.sp,
-                                            color = if (isDownloaded) colors.good else colors.text2
-                                        )
-                                    }
+                                    StockMediaThumbnail(
+                                        controller,
+                                        item,
+                                        saved = isDownloaded,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(2f),
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Label(
+                                        if (isCurDownloading) stringResource(R.string.stock_gallery_downloading, item.title) else item.title,
+                                        size = 13.sp,
+                                        color = when {
+                                            isCurDownloading -> colors.accent
+                                            isDownloaded -> colors.good
+                                            else -> colors.text
+                                        },
+                                        weight = if (isDownloaded) FontWeight.Bold else FontWeight.SemiBold,
+                                        maxLines = 1,
+                                    )
+                                    Label(
+                                        listOfNotNull(
+                                            item.sizeBytes.takeIf { it > 0 }?.let { "${it / (1024 * 1024)} MB" },
+                                            if (isDownloaded) stringResource(R.string.stock_gallery_already_saved) else null,
+                                        ).joinToString(" · "),
+                                        size = 12.sp,
+                                        color = if (isDownloaded) colors.good else colors.text2
+                                    )
                                 }
                             }
                         }
@@ -561,7 +568,7 @@ private class StockLiveSession(private val camera: StockClient, private val came
 }
 
 @Composable
-private fun StockMediaThumbnail(controller: StockCameraController, item: StockMediaItem, saved: Boolean) {
+private fun StockMediaThumbnail(controller: StockCameraController, item: StockMediaItem, saved: Boolean, modifier: Modifier) {
     val colors = LocalAppColors.current
     var bitmap by remember(item.thumbUrl) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(item.thumbUrl) {
@@ -572,8 +579,7 @@ private fun StockMediaThumbnail(controller: StockCameraController, item: StockMe
         }
     }
     Box(
-        modifier = Modifier
-            .size(44.dp)
+        modifier = modifier
             .clip(RoundedCornerShape(6.dp))
             .background(colors.surface2),
         contentAlignment = Alignment.Center

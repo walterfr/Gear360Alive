@@ -37,8 +37,8 @@ class CameraNetwork(context: Context) {
         fun onUnavailable()
         /** The link to the camera's Wi-Fi: its frequency and the current link speed (for display). */
         fun onLink(frequencyMhz: Int, linkMbps: Int) {}
-        /** The SSID of the network that just connected, if known */
-        fun onSsid(ssid: String) {}
+        /** The SSID and BSSID of the network that just connected (Android hides them without location) */
+        fun onSsid(ssid: String, bssid: String?) {}
     }
 
     fun request(camera: PairedCamera, listener: Listener) {
@@ -55,14 +55,18 @@ class CameraNetwork(context: Context) {
         request(specifier, camera.ssid ?: "${Protocol.SSID_PREFIX}*", camera.bssid, listener)
     }
 
-    /** A camera on its original firmware: its network, started from its menu. The system asks each time. */
-    fun requestStock(passphrase: String, listener: Listener) {
+    /**
+     * A camera on its original firmware, started from its menu. With its exact SSID (learned on the first
+     * connection) Android reuses its earlier approval; without it, any "Gear 360(" network is offered.
+     */
+    fun requestStock(passphrase: String, ssid: String?, bssid: String?, listener: Listener) {
         release()
-        val specifier = WifiNetworkSpecifier.Builder()
-            .setSsidPattern(PatternMatcher(StockClient.SSID_PREFIX, PatternMatcher.PATTERN_PREFIX))
-            .setWpa2Passphrase(passphrase)
-            .build()
-        request(specifier, "${StockClient.SSID_PREFIX}*", null, listener)
+        val specifier = WifiNetworkSpecifier.Builder().apply {
+            if (ssid != null) setSsid(ssid) else setSsidPattern(PatternMatcher(StockClient.SSID_PREFIX, PatternMatcher.PATTERN_PREFIX))
+            if (ssid != null && bssid != null) runCatching { setBssid(MacAddress.fromString(bssid)) }
+            setWpa2Passphrase(passphrase)
+        }.build()
+        request(specifier, ssid ?: "${StockClient.SSID_PREFIX}*", bssid.takeIf { ssid != null }, listener)
     }
 
     private fun request(specifier: WifiNetworkSpecifier, target: String, bssid: String?, listener: Listener) {
@@ -72,7 +76,9 @@ class CameraNetwork(context: Context) {
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .setNetworkSpecifier(specifier)
             .build()
-        val cb = object : ConnectivityManager.NetworkCallback() {
+        // Android 12+ hides the SSID and BSSID from a callback without this flag
+        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO else 0
+        val cb = object : ConnectivityManager.NetworkCallback(flags) {
             private var announced: Network? = null
 
             override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) {
@@ -88,7 +94,8 @@ class CameraNetwork(context: Context) {
                 val wifi = capabilities.transportInfo as? WifiInfo ?: return
                 listener.onLink(wifi.frequency, wifi.linkSpeed)
                 val cleanSsid = wifi.ssid?.trim('\"', ' ')?.takeIf { it.isNotEmpty() && it != "<unknown ssid>" }
-                if (cleanSsid != null) listener.onSsid(cleanSsid)
+                val cleanBssid = wifi.bssid?.lowercase()?.takeIf { it != "02:00:00:00:00:00" }
+                if (cleanSsid != null) listener.onSsid(cleanSsid, cleanBssid)
             }
 
             override fun onLost(network: Network) {

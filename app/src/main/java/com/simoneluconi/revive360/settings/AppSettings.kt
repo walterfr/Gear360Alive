@@ -49,6 +49,12 @@ class AppSettings(context: Context) {
         get() = prefs.getString(OSC_PASSPHRASE, null) ?: stockPassphrase
         set(value) = prefs.edit { putString(OSC_PASSPHRASE, value) }
 
+    /** The stock camera's network for [mode] (iOS or OSC), learned on the first connection, so later ones go straight to it. */
+    fun stockSsid(mode: String): String? = prefs.getString("$STOCK_SSID$mode", null)
+    fun stockBssid(mode: String): String? = prefs.getString("$STOCK_BSSID$mode", null)
+    fun setStockNetwork(mode: String, ssid: String, bssid: String?) =
+        prefs.edit { putString("$STOCK_SSID$mode", ssid); putString("$STOCK_BSSID$mode", bssid) }
+
     fun setTheme(mode: ThemeMode) {
         _theme.value = mode
         prefs.edit { putString(THEME, mode.name) }
@@ -77,6 +83,8 @@ class AppSettings(context: Context) {
         const val DEV_HOST = "dev_host"
         const val STOCK_PASSPHRASE = "stock_passphrase"
         const val OSC_PASSPHRASE = "osc_passphrase"
+        const val STOCK_SSID = "stock_ssid_"
+        const val STOCK_BSSID = "stock_bssid_"
 
         inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
             enumValues<T>().firstOrNull { it.name == name } ?: default

@@ -16,7 +16,8 @@ Sequence, each step once:
    With --download, read each new file once over port 7679 and keep only its size and SHA-256.
    With --rearm-ml, after Start wait REARM_SECONDS and send changeToML ONCE more in the same session
    before polling Browse, as the official app does when the user goes back to its Gear 360 tab: the
-   Browse of the same ML entry does not list the new file (2026-12-05).
+   Browse of the same ML entry does not list the new file (2026-12-05). That entry does not arm the
+   button again (12:09 test); --resubscribe adds a new SUBSCRIBE before that changeToML.
 3. Stop listening, with no UNSUBSCRIBE (it turns the camera's Wi-Fi off); check the camera answers.
 
 This script sends no Shot, no StartRecord and no setting: the capture is the owner's, on the camera.
@@ -125,7 +126,7 @@ def wait_for_new_files(
     return [], items, total, status
 
 
-def run(send, duration, download, reply, rearm_ml=False):
+def run(send, duration, download, reply, rearm_ml=False, resubscribe=False, rearm_seconds=REARM_SECONDS, status_before_ml=False):
     print(f"to http://{soap_query.HOST}:{soap_query.CONTROL_PORT}:")
     print("  SUBSCRIBE /smp_5_ (CALLBACK port 8059, TIMEOUT Second-300)")
     print(f"  after 2s: SetOperationState {CHANGE_TO_ML[1]}")
@@ -133,8 +134,13 @@ def run(send, duration, download, reply, rearm_ml=False):
     if reply:
         print(f"  on the first CaptureStartToML, ONCE: POST /smp_4_ {ML_SHUTTER_REPLY[0]} {ML_SHUTTER_REPLY[1]}")
         print(f"    {soap_query.envelope(*ML_SHUTTER_REPLY)}")
+        if rearm_ml and resubscribe:
+            print(f"    if FunctionOperationStatus=Start: after {rearm_seconds}s, ONCE: a new SUBSCRIBE (same CALLBACK), 2s")
+        if rearm_ml and status_before_ml:
+            print("    then X_GetSettingInformation and X_GetStorage (queries), 2s")
         if rearm_ml:
-            print(f"    if FunctionOperationStatus=Start: after {REARM_SECONDS}s, ONCE: SetOperationState {CHANGE_TO_ML[1]} (second in this session)")
+            print(f"    if FunctionOperationStatus=Start: after {rearm_seconds}s, ONCE: SetOperationState {CHANGE_TO_ML[1]} (a new ML entry)")
+            print("    in the new entry, the next CaptureStartToML gets its own single answer")
         print(f"    if FunctionOperationStatus=Start: poll Browse up to 6x every {AFTER_CAPTURE_SECONDS}s")
     else:
         print("  no answer to CaptureStartToML: do not press the button (it can stay stuck)")
@@ -173,7 +179,8 @@ def run(send, duration, download, reply, rearm_ml=False):
     def on_event(parsed, raw):
         values = {k: v for k, v in parsed.items() if k not in ("propertyset", "property")}
         stamp = time.strftime("%H:%M:%S")
-        kind = classify(parsed, first=not report["events"])
+        # Each new subscription's first NOTIFY is the whole old state (it has SystemUpdateID): never a request
+        kind = classify(parsed, first=not report["events"] or "SystemUpdateID" in parsed)
         report["events"].append({"at": stamp, "values": values, "kind": kind})
         print(f"[{stamp}] NOTIFY {values}" + (f"  -> {kind}" if kind else ""))
         if kind == "request":
@@ -211,7 +218,7 @@ def run(send, duration, download, reply, rearm_ml=False):
             if requested.is_set():
                 requested.clear()
                 if reply and not replied:
-                    # Once per session, as the official app: never repeated, whatever the answer
+                    # Once per ML entry, as the official app: never repeated in it, whatever the answer
                     replied = True
                     answer = session_step.post_action(source, *ML_SHUTTER_REPLY)
                     entry = {"at": time.strftime("%H:%M:%S"), **{k: answer.get(k) for k in ("status", "error", "seconds", "body")}}
@@ -221,12 +228,32 @@ def run(send, duration, download, reply, rearm_ml=False):
                     if answer.get("status") == 200 and is_ml_shutter_started(answer.get("body") or ""):
                         if rearm_ml:
                             # Once, never retried: a changeToML without answer is the hang pattern of 2026-11-12
-                            time.sleep(REARM_SECONDS)
+                            time.sleep(rearm_seconds)
+                            if resubscribe:
+                                # A new subscription before the new ML entry: the old one lapses, no UNSUBSCRIBE
+                                sub = events.event_request("SUBSCRIBE", events.subscribe_headers(source, events.CALLBACK_PORT), source)
+                                report.setdefault("resubscribes", []).append(
+                                    {"at": time.strftime("%H:%M:%S"), "status": sub.get("status", sub.get("error")), "sid": bool(events.sid_of(sub))}
+                                )
+                                print(f"SUBSCRIBE again: {report['resubscribes'][-1]}")
+                                if not events.sid_of(sub):
+                                    break
+                                time.sleep(2)
+                            if status_before_ml:
+                                # Only the two queries: every new session read them first, and every new session armed the button
+                                state_now = shot_once.read_state(source)
+                                report.setdefault("status_before_ml", []).append({"at": time.strftime("%H:%M:%S"), "state": state_now})
+                                print(f"status before changeToML: {state_now}")
+                                time.sleep(2)
                             again = session_step.post_action(source, *CHANGE_TO_ML)
                             report["changeToML_again"] = {"at": time.strftime("%H:%M:%S"), **{k: again.get(k) for k in ("status", "error", "seconds")}}
                             print(f"changeToML again: {report['changeToML_again']}")
                             if again.get("status") != 200:
                                 break
+                            # A new ML entry: its own answer to the button, as the app does. A request
+                            # from before (the camera sends CaptureStartToML twice) is not a new press.
+                            requested.clear()
+                            replied = False
                             time.sleep(SETTLE_SECONDS)
                         # Official app re-reads Browse on its own after Start without waiting for UpldateML (2026-11-14)
                         fresh, items, total, status = wait_for_new_files(known, source)
@@ -244,6 +271,9 @@ def run(send, duration, download, reply, rearm_ml=False):
                                 code, size, digest = download_file.download(f["url"], send=True, out_path=None)
                                 f["download"] = {"status": code, "bytes": size, "sha256": digest}
                         report["captures"].append(capture)
+                        if rearm_ml:
+                            signal_ready()
+                            print("\n>>> Nova entrada na galeria: aperte o botão de novo, UMA vez. <<<\n")
             if not captured.wait(timeout=1):
                 continue
             captured.clear()
@@ -361,6 +391,9 @@ if __name__ == "__main__":
     parser.add_argument("--download", action="store_true", help="read each new file once, keep only its hash")
     parser.add_argument("--reply", action="store_true", help="answer the first CaptureStartToML as the official app")
     parser.add_argument("--rearm-ml", action="store_true", help="after Start, send changeToML once more before Browse")
+    parser.add_argument("--resubscribe", action="store_true", help="with --rearm-ml, a new SUBSCRIBE before changeToML")
+    parser.add_argument("--rearm-seconds", type=int, default=REARM_SECONDS, help="with --rearm-ml, the wait after Start")
+    parser.add_argument("--status-before-ml", action="store_true", help="with --rearm-ml, read the status before changeToML")
     parser.add_argument("--duration", type=int, default=LISTEN_SECONDS)
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
@@ -369,4 +402,8 @@ if __name__ == "__main__":
         sys.exit(0)
     if args.rearm_ml and not args.reply:
         parser.error("--rearm-ml needs --reply")
-    sys.exit(run(args.send, args.duration, args.download, args.reply, args.rearm_ml))
+    if args.status_before_ml and not args.rearm_ml:
+        parser.error("--status-before-ml needs --rearm-ml")
+    if args.resubscribe and not args.rearm_ml:
+        parser.error("--resubscribe needs --rearm-ml")
+    sys.exit(run(args.send, args.duration, args.download, args.reply, args.rearm_ml, args.resubscribe, args.rearm_seconds, args.status_before_ml))

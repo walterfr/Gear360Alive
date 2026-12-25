@@ -38,7 +38,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Notifications only show the transfers' one (TransferService): asked here, not needed for the link
         val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
-        val missing = (requiredPermissions() + notifications).filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        // Location only lets the app read the stock camera's SSID and BSSID, to connect without the chooser next time
+        val location = listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        val missing = (requiredPermissions() + notifications + location).distinct().filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) permissions.launch(missing.toTypedArray())
         setContent {
             AppRoot(app = app, findCamera = ::findCamera)
