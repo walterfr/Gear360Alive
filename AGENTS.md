@@ -16,20 +16,21 @@ Referência técnica para transformar a Samsung Gear 360 em uma câmera moderna 
 
 ---
 
-## 0. Estado atual e como continuar (2026-11-29)
+## 0. Estado atual e como continuar (2026-12-09)
 
-Leia esta seção primeiro. Detalhes de cada teste estão em `docs/PLANO.md`, seção 13.
+Leia [`docs/HANDOFF_CLAUDE.md`](docs/HANDOFF_CLAUDE.md) primeiro para o estado de 2026-12-09 e próximos passos. Detalhes de cada teste estão em `docs/PLANO.md`, seção 13.
 
 ### Repositório
 
-- Branch única: `main` (`origin`, `walterfr/Gear360Alive`), sincronizada. A antiga `m0-stock-first` foi mesclada e apagada em 2026-11-07. Não criar outra branch sem pedido do dono.
+- Branch única: `main` (`origin`, `walterfr/Gear360Alive`), um commit atrás de `origin/main` (`c49c8c2`, doc de apoio), com alterações locais não commitadas em seis arquivos. Não descartar nem sobrescrever; não criar branch sem pedido do dono.
 - Commits mais recentes: `cbde087` (sessão única renovada, sem `UNSUBSCRIBE`), `79cf12e` (galeria: sessão dispensada no meio da listagem, tique de "já salvo"), `f9d6a52` (galeria no controlador, miniaturas em fila), e o commit desta atualização.
-- Testes: `./gradlew :app:testDebugUnitTest` dá 89 testes, 0 falhas, 1 ignorado (2026-11-29). Os 14 scripts de `tools/stock_probe` passam em `--self-test`. `StockSafetyTest` exige `Features.EXPERIMENTAL = false` no estado final.
+- Testes: `./gradlew :app:testDebugUnitTest` dá 98 testes, 0 falhas, 1 ignorado (2026-12-05); 16 scripts `tools/stock_probe` passam em `--self-test`. APK instalado no tablet foi compilado temporariamente com `EXPERIMENTAL=true`; fonte deve ficar `false`. `StockSafetyTest` exige `Features.EXPERIMENTAL = false` no estado final.
 - APK de teste para o tablet: troque `EXPERIMENTAL` para `true` em `ui/Features.kt` só se precisar do preview, rode `./gradlew :app:assembleDebug`, devolva a `false` e instale `app/build/outputs/apk/debug/app-debug.apk` com `adb -s <serial> install -r`. A galeria e a foto OSC não dependem de `EXPERIMENTAL`.
 
 ### Como trabalhar com o dono
 
 - Respostas em português, curtas. Commit só quando o dono pedir; push e merge também.
+- Tarefas com várias frentes: dividir e executar em paralelo com subagentes econômicos (`flash`) em arquivos disjuntos; auditar diff, testes, bordas e segurança da câmera antes de integrar ou finalizar.
 - Cada comando novo à câmera: preparar com dry run e self-test, mostrar exatamente o que será enviado e o risco, esperar "Sim, enviar", enviar **uma vez**, registrar o resultado em `docs/PLANO.md`, seção 13.
 - Comandos já aprovados para uso no app não autorizam experimentos novos. Captura, troca de modo e qualquer comando que possa alterar estado exigem aprovação específica na conversa.
 - O dono opera a câmera e o tablet; pergunte o que a tela da câmera mostrou quando importar. Quando o dono precisar apertar o botão, avise só depois de a sessão estar pronta (o `companion_step.py` dá três bipes no PC).
@@ -75,7 +76,9 @@ Leia esta seção primeiro. Detalhes de cada teste estão em `docs/PLANO.md`, se
 - `probe.py` (sonda só leitura), `soap_query.py` (consultas), `list_media.py`, `shot_once.py` (**não usar `--send`**).
 - `session_step.py --step subscribe|rvf|info|stream [--stream high|bc_high]`: os passos de 2026-11-07, que terminam com `UNSUBSCRIBE` e por isso derrubam a rede; não usar sem motivo.
 - `osc_step.py --step options|picture|image` (modo Street View).
+- `osc_extended_step.py --step list|metadata|hdr [--file NOME] [--entry-count N] [--hdr off|hdr]` (modo Street View; allow-list sem `delete`/`reset`, `setOptions` só `hdr` se listado em `hdrSupport`, remove `serialNumber`).
 - `ml_step.py` (galeria), `listen_button_events.py` (eventos do botão), `measure_keepalive.py` (desligamento automático), `download_file.py`.
+- `browse_paged_step.py [--page-size N] [--max-pages N] [--pause-ms N]`: `Browse` paginado em `ObjectID=8` observando `NOTIFY` entre páginas (sem `X_ControllerStatus`, sem `UNSUBSCRIBE`).
 - `companion_step.py [--reply] [--download] [--duration N]`: galeria com o botão da câmera; `--reply` responde ao `CaptureStartToML` como o app oficial. Recusa fora do modo Photo e bipa quando é hora de apertar.
 - `renew_step.py`: renovação da assinatura e expiração.
 - `preview_after_ml_step.py [--after-ml] [--stream high|bc_high] [--seconds N]`: preview na mesma sessão (opcionalmente após `changeToML` + `Browse`), medição de vazão por segundo (`first_15s_avg_kbps` vs `after_15s_avg_kbps`), com renovação e sem `UNSUBSCRIBE`.
